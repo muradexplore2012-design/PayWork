@@ -1,0 +1,13 @@
+{
+  "name": "paywork",
+  "version": "1.0.0",
+  "description": "PayWork — Work More, Earn More. Responsive website for online jobs, referral earning, and task tracking.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["paywork", "website", "online-jobs", "referral", "dashboard"],
+  "author": "PayWork Team",
+  "license": "ISC"
+}

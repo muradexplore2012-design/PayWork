@@ -1,0 +1,1868 @@
+/**
+ * PayWork — Work More, Earn More
+ * Firebase SDK Integration & Role-Based Access Control (RBAC)
+ */
+
+// =========================================================
+// 1. FIREBASE CONFIGURATION
+// =========================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyBA12cJm71GPg1_tCNh1VIxxuX2Rpwj8sM",
+  authDomain: "paywork-3dff2.firebaseapp.com",
+  projectId: "paywork-3dff2",
+  storageBucket: "paywork-3dff2.firebasestorage.app",
+  messagingSenderId: "723749980016",
+  appId: "1:723749980016:web:b46e07cddb04178f38f1b5"
+};
+
+// Initialize Firebase
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// Wipe all previous / stale caches to ensure ONLY fresh, live data is ever used
+try {
+  localStorage.removeItem('paywork_user_cache');
+  sessionStorage.removeItem('paywork_posts_cache');
+} catch (e) {}
+
+// =========================================================
+// 2. ADMIN ROLES CONFIGURATION
+// =========================================================
+const ADMIN_ROSTER = {
+  SUPER_ADMINS: [
+    {
+      email: "anuyari85@gmail.com",
+      uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
+      role: "super_admin",
+      title: "Super Admin (সুপার এডমিন)",
+      badgeText: "👑 সুপার এডমিন"
+    },
+    {
+      email: "vyrqonix.info@gmail.com",
+      uid: "sG9SvknKSWc8KJRX4Aez9GraFHJ3",
+      role: "super_admin",
+      title: "Super Admin (সুপার এডমিন)",
+      badgeText: "👑 সুপার এডমিন"
+    }
+  ],
+  SUPER_ADMIN: {
+    email: "anuyari85@gmail.com",
+    uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
+    role: "super_admin",
+    title: "Super Admin (সুপার এডমিন)",
+    badgeText: "👑 সুপার এডমিন"
+  },
+  MANAGER_ADMIN: {
+    email: "muradexplore2012@gmail.com",
+    uid: "3Zuj1dYzQaS9TENwuqE7DUhQxY53",
+    role: "manager_admin",
+    title: "Manager Admin (ম্যানেজার এডমিন)",
+    badgeText: "🛡️ ম্যানেজার এডমিন"
+  }
+};
+
+function determineRole(uid, email) {
+  const cleanEmail = (email || '').toLowerCase().trim();
+  const cleanUid = (uid || '').trim();
+
+  // Check all super admins
+  const isSuper = ADMIN_ROSTER.SUPER_ADMINS.some(admin => 
+    (cleanUid && admin.uid && cleanUid === admin.uid) || 
+    (cleanEmail && admin.email && cleanEmail === admin.email.toLowerCase())
+  );
+  if (isSuper) {
+    return "super_admin";
+  }
+
+  // Check manager admin
+  if (cleanUid === ADMIN_ROSTER.MANAGER_ADMIN.uid || cleanEmail === ADMIN_ROSTER.MANAGER_ADMIN.email.toLowerCase()) {
+    return "manager_admin";
+  }
+  return "member";
+}
+
+// =========================================================
+// 3. APPLICATION STATE & HELPERS
+// =========================================================
+const $ = (id) => document.getElementById(id);
+
+let authMode = 'login';
+let currentUserData = null; // Profile data from Firestore
+let currentFirebaseUser = null; // Firebase Auth user object
+let livePostsUnsubscribe = null;
+let allUsersCache = [];
+let allPostsCache = [];
+
+// Compact Luxury Pill Toast (Non-overlapping & Ultra-clean)
+function showToast(message, type = 'info') {
+  const container = $('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+
+  let iconSvg = '';
+  if (type === 'success') {
+    iconSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
+  } else if (type === 'error') {
+    iconSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+  } else {
+    iconSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+  }
+
+  toast.innerHTML = `
+    <div class="toast-icon-wrap toast-icon-${type}">
+      ${iconSvg}
+    </div>
+    <span class="toast-msg">${escapeHtml(message)}</span>
+    <button class="toast-close-btn" type="button" aria-label="Close">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  `;
+
+  const closeBtn = toast.querySelector('.toast-close-btn');
+  const dismiss = () => {
+    toast.classList.add('toast-hiding');
+    setTimeout(() => toast.remove(), 220);
+  };
+
+  closeBtn.addEventListener('click', dismiss);
+  container.appendChild(toast);
+
+  let timer = setTimeout(dismiss, 3500);
+
+  toast.addEventListener('mouseenter', () => clearTimeout(timer));
+  toast.addEventListener('mouseleave', () => {
+    timer = setTimeout(dismiss, 1600);
+  });
+}
+
+// Bengali Numeral Converter
+function bn(n) {
+  return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+}
+
+// Escape HTML
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+// Format Date
+function formatDate(isoOrTs) {
+  if (!isoOrTs) return '—';
+  try {
+    let d;
+    if (isoOrTs.toDate) {
+      d = isoOrTs.toDate();
+    } else {
+      d = new Date(isoOrTs);
+    }
+    return d.toLocaleDateString('bn-BD', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch (e) {
+    return String(isoOrTs);
+  }
+}
+
+// Dhaka Today String: YYYY-MM-DD
+function getDhakaDayKey() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
+
+// Generate Referral Code: PW + 6 characters
+function makeReferralCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return 'PW' + suffix;
+}
+
+// Set Loading Spinner for Auth Button
+function setAuthLoading(loading) {
+  const btn = $('authSubmit');
+  const txt = $('authSubmitText');
+  const spinner = $('authSpinner');
+
+  if (btn) btn.disabled = loading;
+  if (spinner) spinner.classList.toggle('hidden', !loading);
+
+  if (txt) {
+    if (loading) {
+      txt.textContent = authMode === 'reg' ? 'অ্যাকাউন্ট তৈরি হচ্ছে...' : 'লগইন হচ্ছে...';
+    } else {
+      txt.textContent = authMode === 'reg' ? 'রেজিস্ট্রেশন সম্পন্ন করুন' : 'লগইন করুন';
+    }
+  }
+}
+
+// Captcha
+function newCaptcha() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  const captchaElem = $('captchaCode');
+  if (captchaElem) captchaElem.textContent = code;
+  const inputElem = $('captchaInput');
+  if (inputElem) inputElem.value = '';
+}
+
+// Toggle Password Visibility
+function togglePw() {
+  const p = $('password');
+  const icon = $('eyeIcon');
+  if (p.type === 'password') {
+    p.type = 'text';
+    if (icon) icon.textContent = '🔒';
+  } else {
+    p.type = 'password';
+    if (icon) icon.textContent = '👁️';
+  }
+}
+
+// Switch between Register & Login
+function showAuth(mode) {
+  authMode = mode;
+  $('loginTab').classList.toggle('active', mode === 'login');
+  $('regTab').classList.toggle('active', mode === 'reg');
+  $('loginFields').classList.toggle('hidden', mode === 'reg');
+  $('regFields').classList.toggle('hidden', mode === 'login');
+  $('captchaFields').classList.toggle('hidden', mode === 'login');
+  $('forgotPwRow').classList.toggle('hidden', mode === 'reg');
+
+  const dividerText = $('dividerText');
+  if (dividerText) {
+    dividerText.textContent = mode === 'login' ? 'অথবা ইমেইল দিয়ে প্রবেশ করুন' : 'অথবা ইমেইল দিয়ে রেজিস্ট্রেশন করুন';
+  }
+
+  const googleBtnText = $('googleBtnText');
+  if (googleBtnText) {
+    googleBtnText.textContent = mode === 'login' ? 'Continue with Google' : 'Google দিয়ে অ্যাকাউন্ট খুলুন';
+  }
+
+  $('authTitle').textContent = mode === 'login' ? 'অ্যাকাউন্টে প্রবেশ করুন' : 'নতুন অ্যাকাউন্ট খুলুন';
+  $('authSub').textContent = mode === 'login' ? 'ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন' : 'তথ্য পূরণ করে সদস্য হিসেবে যোগ দিন';
+  $('authSubmitText').textContent = mode === 'login' ? 'লগইন করুন' : 'রেজিস্ট্রেশন সম্পন্ন করুন';
+  $('authError').textContent = '';
+
+  if (mode === 'reg') {
+    newCaptcha();
+  }
+}
+
+// Continue with Google Sign-in
+async function signInWithGoogle() {
+  const errorElem = $('authError');
+  errorElem.textContent = '';
+  const googleBtn = $('googleSignInBtn');
+  const googleText = $('googleBtnText');
+
+  if (googleBtn) googleBtn.disabled = true;
+  if (googleText) googleText.textContent = 'Google-এ সংযোগ হচ্ছে...';
+
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.addScope('profile');
+    provider.addScope('email');
+
+    const result = await auth.signInWithPopup(provider);
+    const fbUser = result.user;
+
+    // Check if user already exists in Firestore
+    const docRef = db.collection('users').doc(fbUser.uid);
+    const docSnap = await docRef.get();
+
+    const calculatedRole = determineRole(fbUser.uid, fbUser.email);
+
+    if (!docSnap.exists) {
+      // First time registration with Google
+      let enteredRef = ($('refCode') ? $('refCode').value.trim().toUpperCase() : '') ||
+                       (new URLSearchParams(window.location.search).get('ref') || '').toUpperCase();
+      let referrerDoc = null;
+
+      if (enteredRef) {
+        const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
+        if (!refSnap.empty) {
+          referrerDoc = refSnap.docs[0];
+        }
+      }
+
+      const userRefCode = makeReferralCode();
+      const baseHandle = (fbUser.email.split('@')[0] || 'user').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+
+      const newProfile = {
+        uid: fbUser.uid,
+        name: fbUser.displayName || 'Google Member',
+        email: fbUser.email,
+        username: baseHandle,
+        usernameLower: baseHandle.toLowerCase(),
+        phone: fbUser.phoneNumber || '',
+        photoURL: fbUser.photoURL || '',
+        role: calculatedRole,
+        referralCode: userRefCode,
+        referralBalance: 0,
+        referrals: [],
+        referredBy: referrerDoc ? referrerDoc.id : null,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      await docRef.set(newProfile);
+
+      // Reward referrer
+      if (referrerDoc) {
+        const refData = referrerDoc.data();
+        const updatedBalance = (refData.referralBalance || 0) + 5;
+        const updatedRefs = refData.referrals || [];
+        updatedRefs.push({
+          uid: fbUser.uid,
+          name: newProfile.name,
+          username: newProfile.username,
+          date: new Date().toISOString()
+        });
+
+        await db.collection('users').doc(referrerDoc.id).update({
+          referralBalance: updatedBalance,
+          referrals: updatedRefs
+        });
+      }
+
+      showToast('Google দিয়ে সফলভাবে অ্যাকাউন্ট তৈরি হয়েছে!', 'success');
+    } else {
+      if (fbUser.photoURL) {
+        currentUserData = docSnap.data();
+        currentUserData.photoURL = fbUser.photoURL;
+        await docRef.update({ photoURL: fbUser.photoURL }).catch(console.error);
+      }
+      showToast('Google দিয়ে লগইন সফল হয়েছে!', 'success');
+    }
+
+  } catch (err) {
+    console.error('Google Sign-in Error:', err);
+    if (err.code === 'auth/popup-closed-by-user') {
+      errorElem.textContent = 'Google লগইন উইন্ডো বন্ধ করা হয়েছে। আবার চেষ্টা করুন।';
+    } else if (err.code === 'auth/unauthorized-domain') {
+      errorElem.textContent = 'Firebase Console-এ এই ডোমেইনটি (localhost) অথোরাইজড ডোমেইনে যুক্ত থাকতে হবে।';
+    } else {
+      errorElem.textContent = err.message || 'Google লগইনে সমস্যা হয়েছে।';
+    }
+  } finally {
+    if (googleBtn) googleBtn.disabled = false;
+    if (googleText) {
+      googleText.textContent = authMode === 'login' ? 'Continue with Google' : 'Google দিয়ে অ্যাকাউন্ট খুলুন';
+    }
+  }
+}
+
+// Auto fill referral code from URL query string (?ref=PW123456)
+function applyReferralFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('ref');
+    if (code) {
+      const refInput = $('refCode');
+      if (refInput) {
+        refInput.value = code.trim().toUpperCase();
+        showAuth('reg');
+        showToast('রেফারেল কোড স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে!', 'info');
+      }
+    }
+  } catch (e) {
+    console.error('URL parse error:', e);
+  }
+}
+
+// =========================================================
+// 4. FIREBASE AUTHENTICATION (REGISTER & LOGIN)
+// =========================================================
+async function submitAuth() {
+  const errorElem = $('authError');
+  errorElem.textContent = '';
+  const pw = $('password').value.trim();
+
+  if (authMode === 'reg') {
+    const name = $('name').value.trim();
+    const email = $('regEmail').value.trim();
+    const handle = $('handle').value.trim().replace(/^@/, '');
+    const phone = $('phone').value.trim();
+    const captchaVal = $('captchaInput').value.trim().toUpperCase();
+    const targetCaptcha = $('captchaCode').textContent.trim();
+
+    if (!name || !email || !handle || !phone || !pw || !captchaVal) {
+      errorElem.textContent = 'সব তথ্য পূরণ করুন।';
+      return;
+    }
+
+    if (pw.length < 8) {
+      errorElem.textContent = 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।';
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errorElem.textContent = 'সঠিক ইমেইল ঠিকানা প্রদান করুন।';
+      return;
+    }
+
+    if (!/^[A-Za-z0-9._]{2,24}$/.test(handle)) {
+      errorElem.textContent = 'সঠিক TikTok Username লিখুন (২-২৪ অক্ষর, বর্ণ, সংখ্যা বা . _)।';
+      return;
+    }
+
+    if (!/^01[3-9]\d{8}$/.test(phone)) {
+      errorElem.textContent = 'সঠিক বাংলাদেশি ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)।';
+      return;
+    }
+
+    if (captchaVal !== targetCaptcha) {
+      errorElem.textContent = 'ক্যাপচা কোড মেলেনি। নতুন কোড চেষ্টা করুন।';
+      newCaptcha();
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      // 1. Check if username is already taken in Firestore
+      const handleSnap = await db.collection('users').where('usernameLower', '==', handle.toLowerCase()).get();
+      if (!handleSnap.empty) {
+        errorElem.textContent = 'এই TikTok Username-এ ইতোমধ্যে একটি অ্যাকাউন্ট খোলা আছে।';
+        setAuthLoading(false);
+        newCaptcha();
+        return;
+      }
+
+      // 2. Check referral code if entered
+      const enteredRef = $('refCode').value.trim().toUpperCase();
+      let referrerDoc = null;
+      if (enteredRef) {
+        const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
+        if (refSnap.empty) {
+          errorElem.textContent = 'রেফারেল কোডটি সঠিক নয়। অনুগ্রহ করে সঠিক কোড দিন বা খালি রাখুন।';
+          setAuthLoading(false);
+          newCaptcha();
+          return;
+        }
+        referrerDoc = refSnap.docs[0];
+      }
+
+      // 3. Create user in Firebase Auth
+      const userCredential = await auth.createUserWithEmailAndPassword(email, pw);
+      const fbUser = userCredential.user;
+
+      await fbUser.updateProfile({ displayName: name });
+
+      // Determine initial role
+      const role = determineRole(fbUser.uid, email);
+      const userRefCode = makeReferralCode();
+
+      // 4. Save profile in Firestore
+      const userProfile = {
+        uid: fbUser.uid,
+        name: name,
+        email: email,
+        username: handle,
+        usernameLower: handle.toLowerCase(),
+        phone: phone,
+        role: role,
+        referralCode: userRefCode,
+        referralBalance: 0,
+        referrals: [],
+        referredBy: referrerDoc ? referrerDoc.id : null,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      await db.collection('users').doc(fbUser.uid).set(userProfile);
+
+      // 5. Reward referrer if applicable
+      if (referrerDoc) {
+        const refData = referrerDoc.data();
+        const updatedBalance = (refData.referralBalance || 0) + 5;
+        const updatedRefs = refData.referrals || [];
+        updatedRefs.push({
+          uid: fbUser.uid,
+          name: name,
+          username: handle,
+          date: new Date().toISOString()
+        });
+
+        await db.collection('users').doc(referrerDoc.id).update({
+          referralBalance: updatedBalance,
+          referrals: updatedRefs
+        });
+      }
+
+      showToast('রেজিস্ট্রেশন সফল হয়েছে! PayWork-এ স্বাগতম।', 'success');
+
+    } catch (err) {
+      console.error('Registration Error:', err);
+      if (err.code === 'auth/email-already-in-use') {
+        errorElem.textContent = 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করার চেষ্টা করুন।';
+      } else if (err.code === 'auth/weak-password') {
+        errorElem.textContent = 'পাসওয়ার্ডটি অত্যন্ত দুর্বল। আরও শক্তিশালী পাসওয়ার্ড দিন।';
+      } else {
+        errorElem.textContent = err.message || 'রেজিস্ট্রেশনে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+      }
+      newCaptcha();
+    } finally {
+      setAuthLoading(false);
+    }
+
+  } else {
+    // LOGIN
+    const email = $('loginEmail').value.trim();
+    if (!email || !pw) {
+      errorElem.textContent = 'ইমেইল ও পাসওয়ার্ড প্রদান করুন।';
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      await auth.signInWithEmailAndPassword(email, pw);
+      showToast('লগইন সফল হয়েছে!', 'success');
+    } catch (err) {
+      console.error('Login Error:', err);
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        errorElem.textContent = 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।';
+      } else if (err.code === 'auth/too-many-requests') {
+        errorElem.textContent = 'অতিরিক্ত ব্যর্থ চেষ্টার কারণে অ্যাকাউন্ট সাময়িকভাবে বন্ধ। কিছুক্ষণ পর চেষ্টা করুন।';
+      } else {
+        errorElem.textContent = err.message || 'লগইনে সমস্যা হয়েছে।';
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+}
+
+// Forgot Password
+async function handleForgotPassword() {
+  const email = $('loginEmail').value.trim();
+  if (!email) {
+    showToast('অনুগ্রহ করে আপনার ইমেইল ঠিকানাটি ঘরে লিখুন।', 'error');
+    $('loginEmail').focus();
+    return;
+  }
+
+  try {
+    await auth.sendPasswordResetEmail(email);
+    showToast(`পাসওয়ার্ড রিসেট লিংক ${email} ঠিকানায় পাঠানো হয়েছে। আপনার ইমেইল চেক করুন।`, 'success');
+  } catch (err) {
+    showToast(err.message || 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি।', 'error');
+  }
+}
+
+// Logout
+async function logout() {
+  try {
+    if (livePostsUnsubscribe) {
+      livePostsUnsubscribe();
+      livePostsUnsubscribe = null;
+    }
+    await auth.signOut();
+    currentUserData = null;
+    currentFirebaseUser = null;
+    try {
+      localStorage.removeItem('paywork_user_cache');
+      sessionStorage.removeItem('paywork_posts_cache');
+    } catch (e) {}
+    try {
+      sessionStorage.removeItem('paywork_current_page');
+      history.replaceState(null, '', window.location.pathname);
+    } catch (e) {}
+    $('appSection').classList.add('hidden');
+    if ($('appSplashLoader')) $('appSplashLoader').classList.add('hidden');
+    $('authSection').classList.remove('hidden');
+    $('headerLogoutBtn').classList.add('hidden');
+    document.body.classList.remove('app-logged-in');
+    if ($('mobileBottomNav')) $('mobileBottomNav').classList.add('hidden');
+    if ($('userChipText')) {
+      $('userChipText').textContent = 'সদস্য অ্যাকাউন্ট';
+    } else if ($('userChip')) {
+      $('userChip').textContent = 'সদস্য অ্যাকাউন্ট';
+    }
+    if ($('userChipAvatar')) $('userChipAvatar').classList.add('hidden');
+    if ($('navAccountImg')) $('navAccountImg').classList.add('hidden');
+    if ($('navAccountDefaultIcon')) $('navAccountDefaultIcon').classList.remove('hidden');
+    if ($('navAccountIcon')) $('navAccountIcon').classList.remove('has-avatar');
+    if ($('accountProfileImg')) $('accountProfileImg').classList.add('hidden');
+    if ($('accountInitial')) $('accountInitial').classList.remove('hidden');
+    if ($('mobileNavAvatarImg')) $('mobileNavAvatarImg').classList.add('hidden');
+    if ($('mobileNavAvatarInitial')) $('mobileNavAvatarInitial').classList.remove('hidden');
+    if ($('mobileAdminTopBtn')) $('mobileAdminTopBtn').classList.add('hidden');
+    if ($('accountAdminBtn')) $('accountAdminBtn').classList.add('hidden');
+    if ($('drawerAdminBtn')) $('drawerAdminBtn').classList.add('hidden');
+    if ($('drawerAvatarImg')) $('drawerAvatarImg').classList.add('hidden');
+    if ($('drawerAvatarInitial')) {
+      $('drawerAvatarInitial').classList.remove('hidden');
+      $('drawerAvatarInitial').textContent = 'P';
+    }
+    if ($('drawerUserName')) $('drawerUserName').textContent = 'সদস্য';
+    if ($('drawerRoleText')) $('drawerRoleText').textContent = 'সক্রিয় সদস্য';
+    closeMobileDrawer();
+    showAuth('login');
+    showToast('সফলভাবে লগআউট হয়েছে।', 'info');
+  } catch (err) {
+    console.error('Logout error:', err);
+  }
+}
+
+// =========================================================
+// 5. AUTH STATE LISTENER (SESSION & ROLE HANDLING)
+// =========================================================
+auth.onAuthStateChanged(async (fbUser) => {
+  if (fbUser) {
+    currentFirebaseUser = fbUser;
+    try {
+      // 1. Fetch FRESH user profile directly from Firestore server (no old cache)
+      const docRef = db.collection('users').doc(fbUser.uid);
+      const docSnap = await docRef.get();
+
+      const calculatedRole = determineRole(fbUser.uid, fbUser.email);
+
+      if (docSnap.exists) {
+        currentUserData = docSnap.data();
+        // Sync Google photoURL if user has one from Google auth
+        const photo = fbUser.photoURL || '';
+        if (photo && (!currentUserData.photoURL || currentUserData.photoURL !== photo)) {
+          currentUserData.photoURL = photo;
+          await docRef.update({ photoURL: photo }).catch(console.error);
+        }
+        // Keep role sync if user is an admin
+        if (currentUserData.role !== calculatedRole && calculatedRole !== 'member') {
+          currentUserData.role = calculatedRole;
+          await docRef.update({ role: calculatedRole });
+        }
+      } else {
+        // Auto create profile doc for admin or existing auth user
+        currentUserData = {
+          uid: fbUser.uid,
+          name: fbUser.displayName || fbUser.email.split('@')[0],
+          email: fbUser.email,
+          username: fbUser.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20),
+          phone: fbUser.phoneNumber || '01XXXXXXXXX',
+          photoURL: fbUser.photoURL || '',
+          role: calculatedRole,
+          referralCode: makeReferralCode(),
+          referralBalance: 0,
+          referrals: [],
+          referredBy: null,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        await docRef.set(currentUserData);
+      }
+
+      // 2. Fetch fresh posts directly from Firestore before showing dashboard
+      try {
+        const postsSnap = await db.collection('posts')
+          .orderBy('createdAt', 'desc')
+          .limit(100)
+          .get();
+        allPostsCache = [];
+        postsSnap.forEach(doc => {
+          allPostsCache.push({ id: doc.id, ...doc.data() });
+        });
+      } catch (postErr) {
+        console.warn('Initial posts fetch warning:', postErr);
+      }
+
+      // 3. Preload current profile photo in memory so it displays immediately without initial "M"
+      const currentPhoto = getUserProfilePhoto();
+      if (currentPhoto) {
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.referrerPolicy = 'no-referrer';
+          img.onload = resolve;
+          img.onerror = resolve;
+          img.src = currentPhoto;
+          setTimeout(resolve, 800);
+        });
+      }
+
+      enterApp();
+
+    } catch (err) {
+      console.error('Error fetching live data from Firestore:', err);
+      showToast('ডাটাবেস লোড করতে সমস্যা হয়েছে: ' + err.message, 'error');
+      if ($('appSplashLoader')) $('appSplashLoader').classList.add('hidden');
+    }
+  } else {
+    currentFirebaseUser = null;
+    currentUserData = null;
+    allPostsCache = [];
+    if ($('appSplashLoader')) $('appSplashLoader').classList.add('hidden');
+    $('authSection').classList.remove('hidden');
+    $('appSection').classList.add('hidden');
+    $('headerLogoutBtn').classList.add('hidden');
+    document.body.classList.remove('app-logged-in');
+    if ($('mobileBottomNav')) $('mobileBottomNav').classList.add('hidden');
+  }
+});
+
+// Enter main application dashboard
+function enterApp() {
+  $('authSection').classList.add('hidden');
+  $('appSection').classList.remove('hidden');
+  $('headerLogoutBtn').classList.remove('hidden');
+  document.body.classList.add('app-logged-in');
+  if ($('mobileBottomNav')) $('mobileBottomNav').classList.remove('hidden');
+
+  const displayName = currentUserData.name || currentFirebaseUser.displayName || 'সদস্য';
+  if ($('userChipText')) {
+    $('userChipText').textContent = displayName;
+  } else if ($('userChip')) {
+    $('userChip').textContent = displayName;
+  }
+  $('welcomeHeroName').textContent = `স্বাগতম, ${displayName}!`;
+
+  updateUserAvatarUI();
+
+  // Role Badge configuration
+  const role = currentUserData.role || 'member';
+  const roleBadge = $('roleBadge');
+  const heroBadge = $('heroRoleBadge');
+  const adminNavBtn = $('adminNavBtn');
+  const adminRoleBadge = $('adminRoleBadge');
+  const adminNavIcon = $('adminNavIcon');
+  const adminNavTitle = $('adminNavTitle');
+  const mobAdminBtn = $('mobileAdminTopBtn');
+  const mobAdminIcon = $('mobileAdminTopIcon');
+  const mobAdminText = $('mobileAdminTopText');
+  const accountAdminBtn = $('accountAdminBtn');
+
+  // Drawer elements
+  const drawerName = $('drawerUserName');
+  const drawerRole = $('drawerRoleText');
+  const drawerAdminBtn = $('drawerAdminBtn');
+  const drawerAdminIcon = $('drawerAdminIcon');
+  const drawerAdminTitle = $('drawerAdminTitle');
+
+  if (drawerName) drawerName.textContent = currentUserData.name || 'সদস্য';
+
+  if (role === 'super_admin') {
+    if (roleBadge) roleBadge.textContent = '👑 সুপার এডমিন';
+    if (heroBadge) heroBadge.textContent = '👑 Super Admin Control';
+    if (adminNavBtn) adminNavBtn.classList.remove('hidden');
+    if (adminRoleBadge) adminRoleBadge.textContent = '👑 Super Admin Active';
+    if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+    if (adminNavTitle) adminNavTitle.textContent = 'এডমিন প্যানেল';
+    if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
+    if (mobAdminIcon) mobAdminIcon.textContent = '👑';
+    if (mobAdminText) mobAdminText.textContent = 'এডমিন';
+    if (accountAdminBtn) {
+      accountAdminBtn.classList.remove('hidden');
+      accountAdminBtn.textContent = '👑 সুপার এডমিন প্যানেল';
+    }
+    if (drawerRole) drawerRole.textContent = '👑 সুপার এডমিন';
+    if (drawerAdminBtn) {
+      drawerAdminBtn.classList.remove('hidden');
+      if (drawerAdminIcon) drawerAdminIcon.textContent = '👑';
+      if (drawerAdminTitle) drawerAdminTitle.textContent = 'সুপার এডমিন প্যানেল';
+    }
+    if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
+  } else if (role === 'manager_admin') {
+    if (roleBadge) roleBadge.textContent = '🛡️ ম্যানেজার এডমিন';
+    if (heroBadge) heroBadge.textContent = '🛡️ Manager Control';
+    if (adminNavBtn) adminNavBtn.classList.remove('hidden');
+    if (adminRoleBadge) adminRoleBadge.textContent = '🛡️ Manager Active';
+    if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+    if (adminNavTitle) adminNavTitle.textContent = 'ম্যানেজার প্যানেল';
+    if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
+    if (mobAdminIcon) mobAdminIcon.textContent = '🛡️';
+    if (mobAdminText) mobAdminText.textContent = 'ম্যানেজার';
+    if (accountAdminBtn) {
+      accountAdminBtn.classList.remove('hidden');
+      accountAdminBtn.textContent = '🛡️ ম্যানেজার প্যানেল';
+    }
+    if (drawerRole) drawerRole.textContent = '🛡️ ম্যানেজার এডমিন';
+    if (drawerAdminBtn) {
+      drawerAdminBtn.classList.remove('hidden');
+      if (drawerAdminIcon) drawerAdminIcon.textContent = '🛡️';
+      if (drawerAdminTitle) drawerAdminTitle.textContent = 'ম্যানেজার প্যানেল';
+    }
+    if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
+    if ($('adminSubSettings') && !$('adminSubSettings').classList.contains('hidden')) {
+      switchAdminSubTab('users');
+    }
+  } else {
+    if (roleBadge) roleBadge.textContent = 'সক্রিয় সদস্য';
+    if (heroBadge) heroBadge.textContent = 'PayWork Official Member';
+    if (adminNavBtn) adminNavBtn.classList.add('hidden');
+    if (mobAdminBtn) mobAdminBtn.classList.add('hidden');
+    if (accountAdminBtn) accountAdminBtn.classList.add('hidden');
+    if (drawerRole) drawerRole.textContent = 'সক্রিয় সদস্য';
+    if (drawerAdminBtn) drawerAdminBtn.classList.add('hidden');
+    if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
+  }
+
+  listenToLivePosts();
+
+  // Restore the exact page the user was on before refresh
+  let savedPage = 'home';
+  try {
+    const hash = (location.hash || '').replace('#', '').trim();
+    const stored = sessionStorage.getItem('paywork_current_page');
+    const validPages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
+    if (hash && validPages.includes(hash)) {
+      savedPage = hash;
+    } else if (stored && validPages.includes(stored)) {
+      savedPage = stored;
+    }
+  } catch (e) {}
+
+  page(savedPage);
+  render();
+
+  // Smoothly reveal dashboard now that CURRENT data is completely rendered
+  if ($('appSplashLoader')) {
+    $('appSplashLoader').classList.add('hidden');
+  }
+}
+
+// =========================================================
+// 6. NAVIGATION & TABS
+// =========================================================
+function page(pageId, navButton) {
+  const pages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
+  if (!pages.includes(pageId)) pageId = 'home';
+
+  try {
+    sessionStorage.setItem('paywork_current_page', pageId);
+    if (location.hash !== '#' + pageId) {
+      history.replaceState(null, '', '#' + pageId);
+    }
+  } catch (e) {}
+
+  // Sync desktop sidebar nav, mobile bottom nav, and mobile side drawer
+  document.querySelectorAll('.nav-link, .mobile-nav-item, .drawer-nav-item').forEach(btn => {
+    const isTarget = btn.getAttribute('data-page') === pageId;
+    btn.classList.toggle('active', isTarget);
+  });
+
+  if (window.innerWidth <= 860) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  pages.forEach(p => {
+    const el = $(p + 'Page');
+    if (el) el.classList.toggle('hidden', p !== pageId);
+  });
+
+  const titles = {
+    home: { title: 'ড্যাশবোর্ড', sub: 'আপনার দৈনন্দিন কাজের বিবরণ ও কার্যক্রম' },
+    profiles: { title: 'TikTok প্রোফাইল তালিকা', sub: 'সদস্যদের প্রোফাইল ভিজিট ও ফলো সম্পন্ন করুন' },
+    upload: { title: 'Username Upload', sub: 'প্রতিদিন ১০টি পর্যন্ত ইউজারনেম জমা দিন' },
+    followers: { title: 'ফলোয়ার ও আর্নিং গাইডলাইন', sub: 'সহজে প্রোফাইল গ্রোথ ও আয়ের পরামর্শ' },
+    account: { title: 'My Account', sub: 'আপনার প্রোফাইল তথ্য ও অ্যাকাউন্ট স্ট্যাটাস' },
+    others: { title: 'রেফার ও ইনকাম', sub: 'বন্ধু রেফার করুন এবং প্রতি রেফারে ৫ টাকা বোনাস পান' },
+    help: { title: 'হেল্প লাইন ও সাপোর্ট', sub: 'যেকোনো প্রয়োজনে আমাদের সাথে সরাসরি যোগাযোগ করুন' },
+    admin: { title: 'এডমিন কন্ট্রোল প্যানেল', sub: 'সকল ইউজার, পোস্ট ও প্ল্যাটফর্ম ম্যানেজমেন্ট' }
+  };
+
+  if (titles[pageId]) {
+    $('pageTitle').textContent = titles[pageId].title;
+    $('pageSubtitle').textContent = titles[pageId].sub;
+  }
+
+  if (pageId === 'admin') {
+    loadAllUsersForAdmin();
+    loadAllPostsForAdmin();
+  }
+
+  render();
+}
+
+// =========================================================
+// 6.1 MOBILE SIDE DRAWER CONTROLS
+// =========================================================
+function openMobileDrawer() {
+  const drawer = $('mobileDrawer');
+  const backdrop = $('mobileDrawerBackdrop');
+  if (drawer) {
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+  }
+  if (backdrop) {
+    backdrop.classList.add('open');
+  }
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobileDrawer() {
+  const drawer = $('mobileDrawer');
+  const backdrop = $('mobileDrawerBackdrop');
+  if (drawer) {
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+  if (backdrop) {
+    backdrop.classList.remove('open');
+  }
+  document.body.style.overflow = '';
+}
+
+function toggleMobileDrawer() {
+  const drawer = $('mobileDrawer');
+  if (drawer && drawer.classList.contains('open')) {
+    closeMobileDrawer();
+  } else {
+    openMobileDrawer();
+  }
+}
+
+function drawerNavigate(pageId) {
+  closeMobileDrawer();
+  page(pageId);
+}
+
+// Close drawer if user presses ESC key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeMobileDrawer();
+  }
+});
+
+// =========================================================
+// 7. POSTS & TIKTOK HANDLE MANAGEMENT (FIRESTORE)
+// =========================================================
+function listenToLivePosts() {
+  if (livePostsUnsubscribe) {
+    livePostsUnsubscribe();
+  }
+
+  const listEl = $('profileList');
+
+  livePostsUnsubscribe = db.collection('posts')
+    .orderBy('createdAt', 'desc')
+    .limit(100)
+    .onSnapshot((snapshot) => {
+      allPostsCache = [];
+      snapshot.forEach(doc => {
+        allPostsCache.push({ id: doc.id, ...doc.data() });
+      });
+      try {
+        sessionStorage.setItem('paywork_posts_cache', JSON.stringify(allPostsCache));
+      } catch (e) {}
+      renderProfiles();
+      renderStats();
+    }, (error) => {
+      console.error('Error listening to posts:', error);
+      if (listEl) {
+        listEl.innerHTML = '<p class="empty-text">পোস্ট লোড করতে সমস্যা হয়েছে। Firebase Rules চেক করুন।</p>';
+      }
+    });
+}
+
+function fetchLivePosts() {
+  showToast('পোস্ট তালিকা রিফ্রেশ করা হচ্ছে...', 'info');
+  listenToLivePosts();
+}
+
+// Submit a new TikTok handle
+async function addHandle() {
+  const input = $('newHandle');
+  const msg = $('uploadMsg');
+  const submitBtn = $('uploadSubmitBtn');
+  const h = input.value.trim().replace(/^@/, '');
+
+  if (!h) {
+    msg.textContent = '⚠️ অনুগ্রহ করে একটি সঠিক ইউজারনেম লিখুন।';
+    msg.style.color = 'var(--danger)';
+    return;
+  }
+
+  if (!/^[A-Za-z0-9._]{2,24}$/.test(h)) {
+    msg.textContent = '⚠️ সঠিক TikTok username লিখুন (যেমন: @user123)';
+    msg.style.color = 'var(--danger)';
+    return;
+  }
+
+  const today = getDhakaDayKey();
+  const mineToday = allPostsCache.filter(p => p.ownerUid === currentFirebaseUser.uid && p.day === today);
+
+  if (mineToday.length >= 10) {
+    msg.textContent = '❌ আজকের ১০টি ইউজারনেম আপলোড সীমা সম্পন্ন হয়েছে। আগামীকাল আবার চেষ্টা করুন।';
+    msg.style.color = 'var(--danger)';
+    showToast('আজকের ১০টি সীমা সম্পন্ন হয়েছে।', 'error');
+    return;
+  }
+
+  const alreadySubmittedToday = allPostsCache.some(p => p.day === today && p.handle.toLowerCase() === h.toLowerCase());
+  if (alreadySubmittedToday) {
+    msg.textContent = '⚠️ এই ইউজারনেমটি আজকে ইতোমধ্যে জমা দেওয়া হয়েছে।';
+    msg.style.color = 'var(--warning)';
+    return;
+  }
+
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    await db.collection('posts').add({
+      handle: h,
+      ownerUid: currentFirebaseUser.uid,
+      ownerName: currentUserData.name || currentFirebaseUser.displayName || 'Anonymous',
+      day: today,
+      reviewed: false,
+      opened: false,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    input.value = '';
+    msg.textContent = '✅ ইউজারনেম সফলভাবে জমা হয়েছে!';
+    msg.style.color = 'var(--success)';
+    showToast('ইউজারনেম সফলভাবে জমা হয়েছে!', 'success');
+
+  } catch (err) {
+    console.error('Error adding handle:', err);
+    msg.textContent = '❌ জমা দিতে সমস্যা হয়েছে: ' + err.message;
+    msg.style.color = 'var(--danger)';
+    showToast('পোস্ট জমা দিতে ব্যর্থ হয়েছে', 'error');
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+// Follow TikTok Profile
+async function followProfile(postId, handle) {
+  const url = `https://www.tiktok.com/@${encodeURIComponent(handle)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+
+  try {
+    await db.collection('posts').doc(postId).update({ opened: true });
+    showToast(`@${handle} এর প্রোফাইল খোলা হয়েছে। ফলো করার পর Done বাটনে চাপুন।`, 'info');
+  } catch (err) {
+    console.error('Error updating opened status:', err);
+  }
+}
+
+// Mark Profile Follow as Done
+async function markReviewed(postId) {
+  try {
+    await db.collection('posts').doc(postId).update({
+      reviewed: true,
+      reviewedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('কাজটি সফলভাবে সম্পন্ন হিসেবে চিহ্নিত হয়েছে! ✅', 'success');
+  } catch (err) {
+    console.error('Error marking reviewed:', err);
+    showToast('আপডেট করতে সমস্যা হয়েছে।', 'error');
+  }
+}
+
+// Render Profiles List
+function renderProfiles() {
+  const listEl = $('profileList');
+  if (!listEl) return;
+
+  if (!allPostsCache.length) {
+    listEl.innerHTML = '<p class="empty-text">এখনো কোনো প্রোফাইল জমা পড়েনি। "Username জমা" থেকে প্রথম প্রোফাইলটি জমা দিন!</p>';
+    return;
+  }
+
+  listEl.innerHTML = allPostsCache.map((p) => {
+    let actionBtn = '';
+    if (p.reviewed) {
+      actionBtn = '<span class="done-badge">Done ✅</span>';
+    } else if (p.opened) {
+      actionBtn = `<button class="btn-done-mark" onclick="markReviewed('${p.id}')">Done ✅ নিশ্চিত করুন</button>`;
+    } else {
+      actionBtn = `<button class="btn-follow" onclick="followProfile('${p.id}', '${escapeHtml(p.handle)}')">Follow করুন</button>`;
+    }
+
+    return `
+      <div class="profile-card">
+        <div class="profile-meta">
+          <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
+            <span>♪</span>
+            <span>@${escapeHtml(p.handle)}</span>
+          </a>
+          <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day)}</span>
+        </div>
+        <div class="profile-actions">
+          ${actionBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// =========================================================
+// 8. STATS & ACCOUNT RENDERING
+// =========================================================
+function renderStats() {
+  if (!currentFirebaseUser || !currentUserData) return;
+
+  const today = getDhakaDayKey();
+  const mineToday = allPostsCache.filter(p => p.ownerUid === currentFirebaseUser.uid && p.day === today);
+
+  const todayCountEl = $('todayCount');
+  if (todayCountEl) todayCountEl.textContent = `${bn(mineToday.length)} / ১০`;
+
+  // Hero Glass Widget Sync
+  const heroTodayCountEl = $('heroTodayCount');
+  if (heroTodayCountEl) heroTodayCountEl.textContent = `${bn(mineToday.length)} / ১০`;
+
+  const heroProgressBar = $('heroProgressBar');
+  if (heroProgressBar) {
+    const pct = Math.min(100, Math.round((mineToday.length / 10) * 100));
+    heroProgressBar.style.width = `${pct}%`;
+  }
+
+  const heroProgressPercent = $('heroProgressPercent');
+  if (heroProgressPercent) {
+    const pct = Math.min(100, Math.round((mineToday.length / 10) * 100));
+    heroProgressPercent.textContent = `${bn(pct)}% সম্পন্ন`;
+  }
+
+  const totalCountEl = $('totalCount');
+  if (totalCountEl) totalCountEl.textContent = bn(allPostsCache.filter(p => p.day === today).length);
+
+  const doneCountEl = $('doneCount');
+  if (doneCountEl) doneCountEl.textContent = bn(allPostsCache.filter(p => p.reviewed).length);
+
+  const remainCountEl = $('remainCount');
+  if (remainCountEl) remainCountEl.textContent = bn(Math.max(0, 10 - mineToday.length));
+
+  // My uploads inside Upload tab
+  const myUploadListEl = $('myUploadList');
+  if (myUploadListEl) {
+    if (!mineToday.length) {
+      myUploadListEl.innerHTML = '<p class="empty-text">আজকে এখনো কোনো ইউজারনেম জমা দেননি।</p>';
+    } else {
+      myUploadListEl.innerHTML = mineToday.map(p => `
+        <div class="my-upload-item">
+          <span>@${escapeHtml(p.handle)}</span>
+          <span>${p.reviewed ? '<b style="color:var(--success)">✅ সম্পন্ন</b>' : '<span style="color:var(--text-muted)">পেন্ডিং</span>'}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  // Referral UI
+  const refCodeEl = $('myReferralCode');
+  if (refCodeEl) refCodeEl.textContent = currentUserData.referralCode || 'PW------';
+
+  const currentOrigin = window.location.origin;
+  const currentPath = window.location.pathname;
+  let fullReferralLink = '';
+  if (currentOrigin && currentOrigin !== 'null') {
+    fullReferralLink = `${currentOrigin}${currentPath}?ref=${encodeURIComponent(currentUserData.referralCode || '')}`;
+  } else {
+    fullReferralLink = `http://localhost:3000/?ref=${encodeURIComponent(currentUserData.referralCode || '')}`;
+  }
+
+  const refLinkEl = $('myReferralLink');
+  if (refLinkEl) refLinkEl.value = fullReferralLink;
+
+  const refCount = Array.isArray(currentUserData.referrals) ? currentUserData.referrals.length : 0;
+  const refBalance = currentUserData.referralBalance || 0;
+
+  if ($('refCount')) $('refCount').textContent = bn(refCount);
+  if ($('refBalance')) $('refBalance').textContent = `৳${bn(refBalance)}`;
+  if ($('homeRefCount')) $('homeRefCount').textContent = `মোট রেফার: ${bn(refCount)} জন`;
+  if ($('homeRefBalance')) $('homeRefBalance').textContent = `৳${bn(refBalance)}`;
+  if ($('heroRefBalance')) $('heroRefBalance').textContent = `৳${bn(refBalance)}`;
+
+  // Referred members list
+  const referredListEl = $('referredMembersList');
+  if (referredListEl) {
+    if (!refCount) {
+      referredListEl.innerHTML = '<p class="empty-text">এখনো কোনো বন্ধু যুক্ত হননি। আপনার রেফার কোড শেয়ার করুন!</p>';
+    } else {
+      referredListEl.innerHTML = currentUserData.referrals.map(r => {
+        const uName = typeof r === 'string' ? r : r.username;
+        const displayName = (typeof r === 'object' && r.name) ? r.name : uName;
+        return `
+          <div class="referred-item">
+            <div>
+              <strong>${escapeHtml(displayName)}</strong>
+              <small style="display:block; color:var(--text-muted)">@${escapeHtml(uName)}</small>
+            </div>
+            <span class="done-badge">+ ৳৫</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Account Page details
+  if ($('accountName')) $('accountName').textContent = currentUserData.name || currentFirebaseUser.displayName;
+  if ($('accountHandle')) $('accountHandle').textContent = `@${currentUserData.username || 'user'}`;
+  if ($('accountInitial')) $('accountInitial').textContent = (currentUserData.name || 'P')[0].toUpperCase();
+
+  const roleText = currentUserData.role === 'super_admin' ? '👑 Super Admin' :
+                   currentUserData.role === 'manager_admin' ? '🛡️ Manager Admin' : 'সদস্য';
+  if ($('accountRoleTag')) $('accountRoleTag').textContent = roleText;
+
+  const accountInfoEl = $('accountInfo');
+  if (accountInfoEl) {
+    const tiles = [
+      ['পূর্ণ নাম', currentUserData.name || '—'],
+      ['ইমেইল', currentUserData.email || currentFirebaseUser.email],
+      ['TikTok Username', '@' + (currentUserData.username || '—')],
+      ['মোবাইল নম্বর', currentUserData.phone || '—'],
+      ['অ্যাকাউন্ট রোল', roleText],
+      ['রেফারেল কোড', currentUserData.referralCode || '—'],
+      ['রেফার আয়', '৳' + bn(refBalance)],
+      ['দৈনিক আপলোড সীমা', '১০টি'],
+      ['যোগদানের তারিখ', formatDate(currentUserData.createdAt)],
+      ['সার্ভার রুলস', 'বাংলাদেশ সময় রাত ১২:০০টায় কাউন্টার রিসেট']
+    ];
+
+    accountInfoEl.innerHTML = tiles.map(([label, val]) => `
+      <div class="account-info-tile">
+        <span>${label}</span>
+        <strong>${escapeHtml(val)}</strong>
+      </div>
+    `).join('');
+  }
+
+  updateUserAvatarUI();
+}
+
+// =========================================================
+// AVATAR & PROFILE PHOTO HANDLING
+// =========================================================
+function getUserProfilePhoto() {
+  if (currentUserData && currentUserData.photoURL && currentUserData.photoURL.trim()) {
+    return currentUserData.photoURL.trim();
+  }
+  if (currentFirebaseUser) {
+    if (currentFirebaseUser.photoURL && currentFirebaseUser.photoURL.trim()) {
+      return currentFirebaseUser.photoURL.trim();
+    }
+    if (currentFirebaseUser.providerData && currentFirebaseUser.providerData.length) {
+      for (const provider of currentFirebaseUser.providerData) {
+        if (provider && provider.photoURL && provider.photoURL.trim()) {
+          return provider.photoURL.trim();
+        }
+      }
+    }
+  }
+  return '';
+}
+
+function applyAvatarToElement(imgEl, initialEl, photo, containerEl, hasAvatarClass) {
+  if (!imgEl) return;
+  if (photo) {
+    imgEl.referrerPolicy = 'no-referrer';
+    if (imgEl.getAttribute('data-src') !== photo) {
+      imgEl.setAttribute('data-src', photo);
+      imgEl.src = photo;
+    }
+    imgEl.classList.remove('hidden');
+    if (initialEl) initialEl.classList.add('hidden');
+    if (containerEl && hasAvatarClass) containerEl.classList.add(hasAvatarClass);
+
+    imgEl.onerror = () => {
+      imgEl.classList.add('hidden');
+      if (initialEl) initialEl.classList.remove('hidden');
+      if (containerEl && hasAvatarClass) containerEl.classList.remove(hasAvatarClass);
+    };
+  } else {
+    imgEl.classList.add('hidden');
+    if (initialEl) initialEl.classList.remove('hidden');
+    if (containerEl && hasAvatarClass) containerEl.classList.remove(hasAvatarClass);
+  }
+}
+
+function updateUserAvatarUI() {
+  const photo = getUserProfilePhoto();
+  const displayName = (currentUserData && currentUserData.name) || (currentFirebaseUser && currentFirebaseUser.displayName) || 'M';
+  const initialLetter = (displayName.trim()[0] || 'M').toUpperCase();
+
+  // 1. Sidebar My Account Icon
+  applyAvatarToElement($('navAccountImg'), $('navAccountDefaultIcon'), photo, $('navAccountIcon'), 'has-avatar');
+
+  // 2. Account Page Main Profile Card
+  const pageInitial = $('accountInitial');
+  if (pageInitial) pageInitial.textContent = initialLetter;
+  applyAvatarToElement($('accountProfileImg'), pageInitial, photo);
+
+  // 3. Top Header User Chip
+  applyAvatarToElement($('userChipAvatar'), null, photo);
+
+  // 4. Mobile Bottom Nav Avatar Icon
+  applyAvatarToElement($('mobileNavAvatarImg'), $('mobileNavAvatarInitial'), photo);
+
+  // 5. Mobile Side Drawer User Card Avatar
+  const drawerInitial = $('drawerAvatarInitial');
+  if (drawerInitial) drawerInitial.textContent = initialLetter;
+  applyAvatarToElement($('drawerAvatarImg'), drawerInitial, photo);
+}
+
+async function changeProfilePhoto() {
+  const currentPhoto = getUserProfilePhoto();
+  const choice = confirm('আপনি কি সরাসরি Google থেকে আপনার Gmail এর ছবি আনতে চান?\n\n[OK] চাপলে Google থেকে ছবি সিঙ্ক হবে।\n[Cancel] চাপলে আপনি যেকোনো ছবির লিংক দিতে পারবেন।');
+
+  if (choice) {
+    await syncGooglePhoto();
+    return;
+  }
+
+  const newUrl = prompt('আপনার প্রোফাইল ছবির সরাসরি ইমেজ লিংক (Image URL) দিন:\n(যেমন: Imgur/Google Drive/যেকোনো পাবলিক ফটো লিংক)', currentPhoto || '');
+  if (newUrl === null) return;
+  const cleanUrl = newUrl.trim();
+  try {
+    if (currentFirebaseUser && typeof currentFirebaseUser.updateProfile === 'function') {
+      await currentFirebaseUser.updateProfile({ photoURL: cleanUrl });
+    }
+    if (currentUserData) {
+      currentUserData.photoURL = cleanUrl;
+    }
+    if (auth.currentUser) {
+      await db.collection('users').doc(auth.currentUser.uid).update({ photoURL: cleanUrl });
+    }
+    updateUserAvatarUI();
+    showToast(cleanUrl ? 'প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!' : 'প্রোফাইল ছবি সরানো হয়েছে।', 'success');
+  } catch (err) {
+    console.error('Error updating profile photo:', err);
+    showToast('ছবি আপডেট করতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
+// Sync official Google/Gmail profile photo using Google Auth Popup
+async function syncGooglePhoto() {
+  const btn = $('syncGoogleBtn');
+  if (btn) btn.disabled = true;
+  showToast('Google একাউন্ট যাচাই করা হচ্ছে...', 'info');
+
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.addScope('profile');
+    provider.addScope('email');
+
+    let googlePhoto = '';
+
+    if (auth.currentUser) {
+      try {
+        const linkResult = await auth.currentUser.linkWithPopup(provider);
+        googlePhoto = linkResult.user.photoURL;
+      } catch (linkErr) {
+        if (linkErr.code === 'auth/credential-already-in-use' || linkErr.code === 'auth/provider-already-linked') {
+          const signResult = await auth.signInWithPopup(provider);
+          googlePhoto = signResult.user.photoURL;
+        } else if (linkErr.code === 'auth/popup-closed-by-user') {
+          showToast('Google উইন্ডো বন্ধ করা হয়েছে।', 'info');
+          if (btn) btn.disabled = false;
+          return;
+        } else {
+          const signResult = await auth.signInWithPopup(provider);
+          googlePhoto = signResult.user.photoURL;
+        }
+      }
+    } else {
+      const signResult = await auth.signInWithPopup(provider);
+      googlePhoto = signResult.user.photoURL;
+    }
+
+    if (googlePhoto) {
+      if (currentUserData) {
+        currentUserData.photoURL = googlePhoto;
+      }
+      if (auth.currentUser) {
+        await db.collection('users').doc(auth.currentUser.uid).update({ photoURL: googlePhoto }).catch(console.error);
+        if (typeof auth.currentUser.updateProfile === 'function') {
+          await auth.currentUser.updateProfile({ photoURL: googlePhoto }).catch(console.error);
+        }
+      }
+      updateUserAvatarUI();
+      showToast('Gmail প্রোফাইল ছবি সফলভাবে সিঙ্ক হয়েছে!', 'success');
+    } else {
+      showToast('আপনার Google একাউন্টে কোনো প্রোফাইল ছবি পাওয়া যায়নি।', 'info');
+    }
+  } catch (err) {
+    console.error('syncGooglePhoto error:', err);
+    if (err.code !== 'auth/popup-closed-by-user') {
+      showToast('ছবি সিঙ্ক করতে সমস্যা হয়েছে: ' + (err.message || 'Error'), 'error');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Global render
+function render() {
+  renderStats();
+  renderProfiles();
+}
+
+// Referral copy actions
+function copyReferral() {
+  const code = $('myReferralCode').textContent.trim();
+  if (code && code !== 'PW------') {
+    navigator.clipboard.writeText(code).then(() => {
+      $('refMessage').textContent = '✅ রেফারেল কোড ক্লিপবোর্ডে কপি হয়েছে!';
+      showToast('রেফারেল কোড কপি হয়েছে!', 'success');
+    }).catch(() => {
+      showToast('কোডটি হাতে কপি করুন: ' + code, 'info');
+    });
+  }
+}
+
+function copyReferralLink() {
+  const link = $('myReferralLink').value;
+  if (!link || link.includes('প্রস্তুত হচ্ছে')) return;
+
+  navigator.clipboard.writeText(link).then(() => {
+    $('refMessage').textContent = '✅ রেফারেল লিংক কপি হয়েছে! বন্ধুদের কাছে পাঠান।';
+    showToast('রেফারেল লিংক কপি হয়েছে!', 'success');
+  }).catch(() => {
+    showToast('লিংকটি সিলেক্ট করে কপি করুন: ' + link, 'info');
+  });
+}
+
+function shareWhatsApp() {
+  const link = $('myReferralLink').value;
+  const code = $('myReferralCode').textContent.trim();
+  const msg = `PayWork - এ যুক্ত হয়ে কাজ করে আয় করুন! আমার রেফারেল কোড: ${code}\nরেজিস্ট্রেশন লিংক: ${link}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function shareTelegram() {
+  const link = $('myReferralLink').value;
+  const code = $('myReferralCode').textContent.trim();
+  const msg = `PayWork প্ল্যাটফর্মে স্বাগতম! আমার রেফারেল কোড: ${code}`;
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+// =========================================================
+// 9. ADMIN PANEL (SUPER ADMIN & MANAGER ADMIN)
+// =========================================================
+function switchAdminSubTab(subTab) {
+  ['users', 'posts', 'team', 'settings'].forEach(t => {
+    const pane = $(`adminSub${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    const btn = $(`admin${t.charAt(0).toUpperCase() + t.slice(1)}TabBtn`);
+    if (pane) pane.classList.toggle('hidden', t !== subTab);
+    if (btn) btn.classList.toggle('active', t !== subTab);
+  });
+}
+
+// Load all users from Firestore
+async function loadAllUsersForAdmin() {
+  const tableBody = $('adminUsersTableBody');
+  if (!tableBody) return;
+
+  tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">ডাটাবেস থেকে সকল ব্যবহারকারী লোড হচ্ছে...</td></tr>';
+
+  try {
+    const snap = await db.collection('users').get();
+    allUsersCache = [];
+    snap.forEach(doc => {
+      allUsersCache.push({ id: doc.id, ...doc.data() });
+    });
+
+    renderAdminUsersTable(allUsersCache);
+  } catch (err) {
+    console.error('Error fetching admin users:', err);
+    tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">ব্যবহারকারী লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+// Render Admin Users Table
+function renderAdminUsersTable(users) {
+  const tableBody = $('adminUsersTableBody');
+  if (!tableBody) return;
+
+  if (!users.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">কোনো ব্যবহারকারী পাওয়া যায়নি।</td></tr>';
+    return;
+  }
+
+  const isSuperAdmin = currentUserData && currentUserData.role === 'super_admin';
+
+  tableBody.innerHTML = users.map(u => {
+    let roleBadge = '<span class="role-tag-member">সদস্য</span>';
+    if (u.role === 'super_admin') roleBadge = '<span class="role-tag-super">👑 Super Admin</span>';
+    if (u.role === 'manager_admin') roleBadge = '<span class="role-tag-manager">🛡️ Manager</span>';
+
+    const balanceAction = isSuperAdmin ? `
+      <button class="admin-action-btn btn-edit-balance" onclick="openBalanceModal('${u.id}', '${escapeHtml(u.name || u.email)}', ${u.referralBalance || 0})">
+        টাকা যোগ/কর্তন
+      </button>
+    ` : '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeHtml(u.name || '—')}</strong>
+          <small style="display:block; color:var(--text-muted)">@${escapeHtml(u.username || '—')}</small>
+        </td>
+        <td>
+          <div>${escapeHtml(u.email || '—')}</div>
+          <small style="color:var(--text-muted)">${escapeHtml(u.phone || '—')}</small>
+        </td>
+        <td>${roleBadge}</td>
+        <td>
+          <code>${escapeHtml(u.referralCode || '—')}</code>
+          <small style="display:block; color:var(--text-muted)">রেফার: ${bn(Array.isArray(u.referrals) ? u.referrals.length : 0)} জন</small>
+        </td>
+        <td><strong style="color:var(--primary); font-size:14px;">৳${bn(u.referralBalance || 0)}</strong></td>
+        <td>${balanceAction}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Filter Users in Admin Search
+function filterAdminUsers() {
+  const query = $('adminUserSearchInput').value.toLowerCase().trim();
+  if (!query) {
+    renderAdminUsersTable(allUsersCache);
+    return;
+  }
+
+  const filtered = allUsersCache.filter(u =>
+    (u.name && u.name.toLowerCase().includes(query)) ||
+    (u.email && u.email.toLowerCase().includes(query)) ||
+    (u.username && u.username.toLowerCase().includes(query)) ||
+    (u.phone && u.phone.includes(query)) ||
+    (u.referralCode && u.referralCode.toLowerCase().includes(query))
+  );
+
+  renderAdminUsersTable(filtered);
+}
+
+// Load all posts for moderation
+async function loadAllPostsForAdmin() {
+  const tableBody = $('adminPostsTableBody');
+  const countBadge = $('adminTotalPostsBadge');
+  if (!tableBody) return;
+
+  try {
+    const snap = await db.collection('posts').orderBy('createdAt', 'desc').get();
+    const posts = [];
+    snap.forEach(doc => posts.push({ id: doc.id, ...doc.data() }));
+
+    if (countBadge) countBadge.textContent = `মোট পোস্ট: ${bn(posts.length)}`;
+
+    if (!posts.length) {
+      tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">এখনো কোনো পোস্ট জমা পড়েনি।</td></tr>';
+      return;
+    }
+
+    tableBody.innerHTML = posts.map(p => `
+      <tr>
+        <td>
+          <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
+            @${escapeHtml(p.handle)}
+          </a>
+        </td>
+        <td>${escapeHtml(p.ownerName || '—')}</td>
+        <td>${escapeHtml(p.day || '—')}</td>
+        <td>
+          ${p.reviewed ? '<span class="done-badge">✅ পর্যালোচনা সম্পন্ন</span>' : '<span style="color:var(--warning); font-weight:600;">পেন্ডিং</span>'}
+        </td>
+        <td>
+          <button class="admin-action-btn btn-del-post" onclick="deletePostByAdmin('${p.id}')">মুছে ফেলুন</button>
+        </td>
+      </tr>
+    `).join('');
+
+  } catch (err) {
+    console.error('Error fetching admin posts:', err);
+    tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--danger); padding:20px;">পোস্ট লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+// Delete post by admin
+async function deletePostByAdmin(postId) {
+  if (!confirm('আপনি কি নিশ্চিত যে এই পোস্টটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+
+  try {
+    await db.collection('posts').doc(postId).delete();
+    showToast('পোস্ট মুছে ফেলা হয়েছে!', 'success');
+    loadAllPostsForAdmin();
+  } catch (err) {
+    console.error('Error deleting post:', err);
+    showToast('পোস্ট মুছে ফেলতে সমস্যা হয়েছে।', 'error');
+  }
+}
+
+// Open Balance Adjust Modal (Super Admin)
+function openBalanceModal(uid, name, currentBalance) {
+  $('modalTargetUid').value = uid;
+  $('modalUserTitle').textContent = `${name}-এর ব্যালেন্স পরিবর্তন`;
+  $('modalUserSub').textContent = `বর্তমান ব্যালেন্স: ৳${bn(currentBalance)}`;
+  $('modalBalanceAmount').value = '';
+  $('balanceModal').classList.remove('hidden');
+}
+
+function closeBalanceModal() {
+  $('balanceModal').classList.add('hidden');
+}
+
+// Submit Balance Adjust
+async function submitBalanceAdjust(action) {
+  const uid = $('modalTargetUid').value;
+  const amount = parseFloat($('modalBalanceAmount').value);
+
+  if (isNaN(amount) || amount <= 0) {
+    showToast('অনুগ্রহ করে সঠিক টাকার পরিমাণ লিখুন।', 'error');
+    return;
+  }
+
+  try {
+    const userRef = db.collection('users').doc(uid);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      showToast('ব্যবহারকারী পাওয়া যায়নি।', 'error');
+      return;
+    }
+
+    const currentBal = userDoc.data().referralBalance || 0;
+    let newBal = action === 'add' ? (currentBal + amount) : (currentBal - amount);
+    if (newBal < 0) newBal = 0;
+
+    await userRef.update({ referralBalance: newBal });
+
+    showToast(`ব্যালেন্স সফলভাবে আপডেট করা হয়েছে! নতুন ব্যালেন্স: ৳${bn(newBal)}`, 'success');
+    closeBalanceModal();
+    loadAllUsersForAdmin();
+
+    // If super admin modified their own balance, update session
+    if (uid === currentFirebaseUser.uid) {
+      currentUserData.referralBalance = newBal;
+      renderStats();
+    }
+
+  } catch (err) {
+    console.error('Error updating balance:', err);
+    showToast('ব্যালেন্স পরিবর্তন ব্যর্থ হয়েছে: ' + err.message, 'error');
+  }
+}
+
+// =========================================================
+// 9.1 PLATFORM & WEBSITE SETTINGS (SUPER ADMIN ONLY)
+// =========================================================
+const defaultPlatformSettings = {
+  siteName: 'PayWork',
+  siteTagline: 'WORK MORE, EARN MORE',
+  logo: 'assets/logo.png',
+  dailyLimit: 10,
+  referralBonus: 5,
+  helpPhone: '01800000000',
+  noticeText: "প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।"
+};
+
+let currentPlatformSettings = { ...defaultPlatformSettings };
+let currentStagedLogo = '';
+
+function handleLogoFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    showToast('অনুগ্রহ করে সঠিক ইমেজ ফাইল সিলেক্ট করুন।', 'error');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      // Resize to max 256x256 using Canvas to keep base64 compact (~15KB)
+      const maxDim = 256;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/png');
+
+      const preview = $('setLogoPreview');
+      if (preview) preview.src = dataUrl;
+      currentStagedLogo = dataUrl;
+      if ($('setLogoUrlInput')) $('setLogoUrlInput').value = '';
+      showToast('লোগো প্রিভিউ আপডেট হয়েছে। সেভ করতে সংরক্ষণ বাটনে চাপুন।', 'info');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateLogoPreviewFromUrl() {
+  const url = $('setLogoUrlInput') ? $('setLogoUrlInput').value.trim() : '';
+  if (url) {
+    const preview = $('setLogoPreview');
+    if (preview) preview.src = url;
+    currentStagedLogo = url;
+  }
+}
+
+async function savePlatformSettings() {
+  if (!currentUserData || currentUserData.role !== 'super_admin') {
+    showToast('শুধুমাত্র সুপার এডমিন ওয়েবসাইট সেটিংস পরিবর্তন করতে পারেন!', 'error');
+    return;
+  }
+
+  const saveBtn = $('saveSettingsBtn');
+  if (saveBtn) saveBtn.disabled = true;
+  showToast('সেটিংস সংরক্ষণ করা হচ্ছে...', 'info');
+
+  try {
+    const siteName = $('setSiteName').value.trim() || 'PayWork';
+    const siteTagline = $('setSiteTagline').value.trim() || 'WORK MORE, EARN MORE';
+    const dailyLimit = parseInt($('setDailyLimit').value, 10) || 10;
+    const referralBonus = parseFloat($('setReferralBonus').value) || 5;
+    const helpPhone = $('setHelpPhone').value.trim() || '01800000000';
+    const noticeText = $('setNoticeText').value.trim() || '';
+    const logo = currentStagedLogo || currentPlatformSettings.logo || defaultPlatformSettings.logo;
+
+    const payload = {
+      siteName,
+      siteTagline,
+      dailyLimit,
+      referralBonus,
+      helpPhone,
+      noticeText,
+      logo,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy: currentFirebaseUser ? currentFirebaseUser.email : 'super_admin'
+    };
+
+    await db.collection('settings').doc('general').set(payload, { merge: true });
+
+    showToast('অভিনন্দন! ওয়েবসাইট সেটিংস সফলভাবে সংরক্ষিত হয়েছে।', 'success');
+    const statusEl = $('settingsSaveStatus');
+    if (statusEl) {
+      statusEl.textContent = '✓ সংরক্ষিত হয়েছে (' + new Date().toLocaleTimeString() + ')';
+      setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 5000);
+    }
+  } catch (err) {
+    console.error('Error saving platform settings:', err);
+    showToast('সেটিংস সেভ করতে সমস্যা হয়েছে: ' + err.message, 'error');
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
+}
+
+async function resetPlatformSettings() {
+  if (!currentUserData || currentUserData.role !== 'super_admin') {
+    showToast('শুধুমাত্র সুপার এডমিন সেটিংস রিসেট করতে পারেন!', 'error');
+    return;
+  }
+
+  if (!confirm('আপনি কি সত্যিই ওয়েবসাইট সেটিংস ডিফল্ট মানে ফিরিয়ে আনতে চান?')) {
+    return;
+  }
+
+  currentStagedLogo = '';
+  applyPlatformSettings(defaultPlatformSettings);
+  try {
+    await db.collection('settings').doc('general').set(defaultPlatformSettings);
+    showToast('ডিফল্ট সেটিংস সফলভাবে রিস্টোর হয়েছে।', 'success');
+  } catch (err) {
+    console.error('Error resetting platform settings:', err);
+    showToast('রিসেট করতে ত্রুটি: ' + err.message, 'error');
+  }
+}
+
+function applyPlatformSettings(settings) {
+  if (!settings) return;
+  currentPlatformSettings = { ...defaultPlatformSettings, ...settings };
+
+  const siteName = currentPlatformSettings.siteName || 'PayWork';
+  const siteTagline = currentPlatformSettings.siteTagline || 'WORK MORE, EARN MORE';
+  const logo = currentPlatformSettings.logo || 'assets/logo.png';
+  const notice = currentPlatformSettings.noticeText;
+  const referralBonus = currentPlatformSettings.referralBonus !== undefined ? currentPlatformSettings.referralBonus : 5;
+  const dailyLimit = currentPlatformSettings.dailyLimit !== undefined ? currentPlatformSettings.dailyLimit : 10;
+  const helpPhone = currentPlatformSettings.helpPhone || '01800000000';
+
+  // 1. Update Site Titles everywhere
+  document.querySelectorAll('.brand-title, .mobile-brand-title, .drawer-app-name').forEach(el => {
+    el.textContent = siteName;
+  });
+  document.title = `${siteName} — ${siteTagline}`;
+
+  // 2. Update Taglines everywhere
+  document.querySelectorAll('.brand-tagline, .drawer-app-tagline').forEach(el => {
+    el.textContent = siteTagline;
+  });
+
+  // 3. Update Logos everywhere
+  document.querySelectorAll('.brand-logo-img, .mobile-logo-img, .drawer-logo, .splash-logo, .auth-logo-large').forEach(img => {
+    img.src = logo;
+  });
+  const preview = $('setLogoPreview');
+  if (preview && !currentStagedLogo) preview.src = logo;
+
+  // 4. Update Notice Board
+  const noticeEl = $('dailyNoticeText');
+  if (noticeEl && notice) {
+    noticeEl.textContent = notice;
+  }
+
+  // 5. Update Referral Bonus Displays
+  const bonusRate = $('refBonusRateBadge');
+  if (bonusRate) bonusRate.textContent = `বোনাস: ৳${referralBonus} / রেফার`;
+
+  // 6. Update WhatsApp Helpline number
+  window.payworkHelplineNumber = helpPhone;
+
+  // 7. Update Inputs in Settings Pane if not actively focused
+  if ($('setSiteName') && document.activeElement !== $('setSiteName')) $('setSiteName').value = siteName;
+  if ($('setSiteTagline') && document.activeElement !== $('setSiteTagline')) $('setSiteTagline').value = siteTagline;
+  if ($('setDailyLimit') && document.activeElement !== $('setDailyLimit')) $('setDailyLimit').value = dailyLimit;
+  if ($('setReferralBonus') && document.activeElement !== $('setReferralBonus')) $('setReferralBonus').value = referralBonus;
+  if ($('setHelpPhone') && document.activeElement !== $('setHelpPhone')) $('setHelpPhone').value = helpPhone;
+  if ($('setNoticeText') && document.activeElement !== $('setNoticeText')) $('setNoticeText').value = notice || '';
+}
+
+function listenToPlatformSettings() {
+  try {
+    db.collection('settings').doc('general').onSnapshot(doc => {
+      if (doc && doc.exists) {
+        applyPlatformSettings(doc.data());
+      }
+    }, err => {
+      console.warn('Settings snapshot listener note:', err);
+    });
+  } catch (err) {
+    console.warn('Could not attach settings listener:', err);
+  }
+}
+
+// =========================================================
+// 10. INITIALIZATION
+// =========================================================
+window.addEventListener('DOMContentLoaded', () => {
+  // Wipe all old/stale caches so only 100% current live data is used
+  try {
+    localStorage.removeItem('paywork_user_cache');
+    sessionStorage.removeItem('paywork_posts_cache');
+  } catch (e) {}
+
+  applyReferralFromUrl();
+  listenToPlatformSettings();
+});

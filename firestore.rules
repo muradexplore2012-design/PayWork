@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // HELPER FUNCTIONS (রোল ও এডমিন যাচাই)
+    // ==========================================
+    
+    // ইউজার অথেন্টিকেটেড (লগইন করা) কিনা
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // সুপার এডমিন যাচাই (উভয় সুপার এডমিনের UID ও ইমেইল সুরক্ষিত)
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == 'kDqOyNBoCITGIyMpAqpd0Tqh7Uc2' ||
+        request.auth.uid == 'sG9SvknKSWc8KJRX4Aez9GraFHJ3' ||
+        (request.auth.token.email != null && (
+          request.auth.token.email.lower() == 'anuyari85@gmail.com' ||
+          request.auth.token.email.lower() == 'vyrqonix.info@gmail.com'
+        ))
+      );
+    }
+
+    // ম্যানেজার এডমিন যাচাই
+    function isManagerAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == '3Zuj1dYzQaS9TENwuqE7DUhQxY53' ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'muradexplore2012@gmail.com')
+      );
+    }
+
+    // যেকোনো এডমিন (সুপার এডমিন অথবা ম্যানেজার এডমিন)
+    function isAnyAdmin() {
+      return isSuperAdmin() || isManagerAdmin();
+    }
+
+    // ==========================================
+    // 1. SETTINGS COLLECTION (প্ল্যাটফর্ম ও ওয়েবসাইট সেটিংস)
+    // ==========================================
+    match /settings/{settingId} {
+      // ওয়েবসাইট নাম, লোগো ও নোটিশ সবাই দেখতে পারবে (লগইন ছাড়াও)
+      allow read: if true;
+
+      // শুধুমাত্র সুপার এডমিন নাম, লোগো, নোটিশ ও রুলস পরিবর্তন করতে পারবে
+      allow write: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 2. USERS COLLECTION (সদস্যদের প্রোফাইল ও ব্যালেন্স)
+    // ==========================================
+    match /users/{userId} {
+      // লগইন করা সব সদস্য পড়তে পারবে (হ্যান্ডেল ডুপ্লিকেট চেক ও রেফারেল খোঁজার জন্য)
+      allow read: if isAuthenticated();
+
+      // নতুন ইউজার নিজের অ্যাকাউন্ট ডকুমেন্ট তৈরি করতে পারবে
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+
+      // আপডেট পারমিশন:
+      // ১) সুপার এডমিন যেকোনো ইউজারের ব্যালেন্স বা রোল পরিবর্তন করতে পারবে
+      // ২) ইউজার নিজে নিজের প্রোফাইল (ছবি, নাম ইত্যাদি) আপডেট করতে পারবে
+      // ৩) রেফারেল সাইন-আপের সময় রেফারারের ব্যালেন্স ও রেফারেল সংখ্যা বৃদ্ধি হতে পারবে
+      allow update: if isAuthenticated() && (
+        isSuperAdmin() ||
+        request.auth.uid == userId ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['referralBalance', 'referrals']))
+      );
+
+      // শুধুমাত্র সুপার এডমিন কোনো সদস্য অ্যাকাউন্ট মুছে ফেলতে পারবে
+      allow delete: if isSuperAdmin();
+    }
+
+    // ==========================================
+    // 3. POSTS COLLECTION (TikTok ইউজারনেম টাস্ক)
+    // ==========================================
+    match /posts/{postId} {
+      // লগইন করা সব সদস্য লাইভ পোস্ট তালিকা দেখতে পারবে
+      allow read: if isAuthenticated();
+
+      // সদস্যরা নিজের TikTok ইউজারনেম জমা দিতে পারবে
+      allow create: if isAuthenticated() && request.resource.data.ownerUid == request.auth.uid;
+
+      // পোস্ট আপডেট (ভিজিট বাটন চাপলে opened/reviewed আপডেট)
+      allow update: if isAuthenticated() && (
+        isAnyAdmin() ||
+        request.auth.uid == resource.data.ownerUid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opened', 'reviewed', 'reviewedAt'])
+      );
+
+      // পোস্ট ডিলিট করতে পারবে শুধুমাত্র সুপার এডমিন অথবা ম্যানেজার এডমিন
+      allow delete: if isAnyAdmin();
+    }
+
+  }
+}

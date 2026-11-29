@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="bn" class="notranslate" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google" content="notranslate">
+  <title>PayWork — Work More, Earn More</title>
+  <meta name="description" content="PayWork - বিশ্বস্ত অনলাইন জব ও আর্নিং প্ল্যাটফর্ম। Work More, Earn More.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=4.1">
+  <!-- Google Fonts: Inter & Hind Siliguri -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Firebase App & Services SDKs (v10 compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="notranslate">
+
+  <!-- Toast Notification Container (Compact Bottom Pill) -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Balance Adjust Modal (Super Admin Only) -->
+  <div id="balanceModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalUserTitle">সদস্যের ব্যালেন্স পরিবর্তন</h3>
+        <button class="modal-close-btn" onclick="closeBalanceModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-sub" id="modalUserSub">সদস্যের রেফারেল ব্যালেন্স যোগ অথবা কর্তন করুন</p>
+        <input type="hidden" id="modalTargetUid">
+        <div class="field">
+          <label for="modalBalanceAmount">টাকার পরিমাণ (৳)</label>
+          <input id="modalBalanceAmount" type="number" placeholder="যেমন: 50">
+        </div>
+        <div class="modal-action-row">
+          <button class="btn-primary" onclick="submitBalanceAdjust('add')">＋ ব্যালেন্স যোগ করুন</button>
+          <button class="btn-danger" onclick="submitBalanceAdjust('deduct')">－ ব্যালেন্স কর্তন করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Splash Loader (Prevents flash of login screen on page refresh) -->
+  <div id="appSplashLoader" class="app-splash-loader">
+    <div class="splash-content">
+      <img src="assets/logo.png" alt="PayWork" class="splash-logo">
+      <div class="splash-spinner"></div>
+      <p class="splash-text">PayWork লোড হচ্ছে...</p>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN (When Logged Out) -->
+  <div class="auth-wrapper hidden" id="authSection">
+    <section class="auth-card">
+      <div class="auth-banner">
+        <img src="assets/logo.png" alt="PayWork Banner" class="auth-logo-large">
+        <h2>PayWork প্ল্যাটফর্মে স্বাগতম</h2>
+        <p class="auth-motto">বিশ্বস্ত অনলাইন জব ও আর্নিং প্ল্যাটফর্ম</p>
+      </div>
+
+      <div class="auth-switch">
+        <button id="loginTab" class="auth-tab-btn active" onclick="showAuth('login')">লগইন</button>
+        <button id="regTab" class="auth-tab-btn" onclick="showAuth('reg')">রেজিস্ট্রেশন</button>
+      </div>
+
+      <!-- Continue with Google Button -->
+      <button class="btn-google" type="button" onclick="signInWithGoogle()" id="googleSignInBtn">
+        <svg class="google-icon" viewBox="0 0 48 48" width="22" height="22">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span id="googleBtnText">Continue with Google</span>
+      </button>
+
+      <div class="auth-divider">
+        <span id="dividerText">অথবা ইমেইল দিয়ে প্রবেশ করুন</span>
+      </div>
+
+      <h3 id="authTitle" class="auth-form-title">অ্যাকাউন্টে প্রবেশ করুন</h3>
+      <p class="auth-sub" id="authSub">ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+
+      <!-- Login specific fields -->
+      <div id="loginFields">
+        <div class="field">
+          <label for="loginEmail">ইমেইল ঠিকানা</label>
+          <input id="loginEmail" type="email" placeholder="আপনার ইমেইল (যেমন: example@gmail.com)" autocomplete="email">
+        </div>
+      </div>
+
+      <!-- Registration specific fields -->
+      <div id="regFields" class="hidden">
+        <div class="field">
+          <label for="name">আপনার পূর্ণ নাম</label>
+          <input id="name" type="text" placeholder="যেমন: মোঃ সাকিব হাসান" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="regEmail">ইমেইল ঠিকানা</label>
+          <input id="regEmail" type="email" placeholder="example@gmail.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="handle">TikTok Username</label>
+          <div class="input-with-icon">
+            <span class="input-prefix">@</span>
+            <input id="handle" type="text" placeholder="tiktok_username" class="has-prefix">
+          </div>
+        </div>
+        <div class="field">
+          <label for="phone">মোবাইল নম্বর</label>
+          <input id="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
+        </div>
+        <div class="field">
+          <label for="refCode">রেফার কোড (ঐচ্ছিক)</label>
+          <input id="refCode" type="text" placeholder="বন্ধুর রেফার কোড (যেমন: PW123456)">
+        </div>
+      </div>
+
+      <!-- Shared fields -->
+      <div class="field">
+        <label for="password">পাসওয়ার্ড</label>
+        <div class="pw-box">
+          <input id="password" type="password" placeholder="কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড" autocomplete="current-password">
+          <button class="eye-btn" type="button" onclick="togglePw()" title="পাসওয়ার্ড দেখুন/লুকান">
+            <span id="eyeIcon">👁️</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Forgot password helper for login mode -->
+      <div id="forgotPwRow" class="forgot-row">
+        <a href="javascript:void(0)" onclick="handleForgotPassword()" class="forgot-link">পাসওয়ার্ড ভুলে গেছেন?</a>
+      </div>
+
+      <!-- Captcha (Only shown in registration) -->
+      <div id="captchaFields" class="hidden">
+        <div class="field">
+          <label for="captchaInput">সিকিউরিটি কোড যাচাই</label>
+          <div class="captcha-row">
+            <div class="captcha-badge" id="captchaCode">K7P4Q</div>
+            <button class="btn-secondary refresh-btn" type="button" onclick="newCaptcha()" title="নতুন কোড">↻ নতুন কোড</button>
+          </div>
+          <input id="captchaInput" type="text" placeholder="উপরের কোডটি হুবহু লিখুন" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+
+      <button class="btn-primary auth-submit-btn" id="authSubmit" onclick="submitAuth()">
+        <span id="authSubmitText">লগইন করুন</span>
+        <span id="authSpinner" class="spinner hidden"></span>
+      </button>
+
+      <!-- Trust Badges -->
+      <div class="trust-grid">
+        <div class="trust-item">
+          <span class="trust-icon">💻</span>
+          <span class="trust-label">Online Jobs</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">📅</span>
+          <span class="trust-label">Monthly Salary</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">🛡️</span>
+          <span class="trust-label">Secure Payment</span>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">📈</span>
+          <span class="trust-label">Grow Career</span>
+        </div>
+      </div>
+
+      <p class="auth-footnote">
+        Firebase ক্লাউড ডেটাবেস ও এনক্রিপশনের মাধ্যমে আপনার সকল তথ্য সুরক্ষিত।
+      </p>
+    </section>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL (Logged In) -->
+  <div class="app-shell hidden" id="appSection">
+
+    <!-- FULL-HEIGHT LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <!-- PayWork Brand at top of sidebar (Click to go to Dashboard) -->
+      <div class="sidebar-brand brand-clickable" onclick="page('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+        <img src="assets/logo.png" alt="PayWork Logo" class="brand-logo-img">
+        <div class="brand-text">
+          <span class="brand-title">PayWork</span>
+          <span class="brand-tagline">WORK MORE, EARN MORE</span>
+        </div>
+      </div>
+
+      <!-- Navigation Menu taking full height -->
+      <div class="sidebar-menu-wrapper">
+        <nav class="nav-menu">
+          <button class="nav-link active" data-page="home" onclick="page('home', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+              </svg>
+            </span>
+            <span class="nav-label">ড্যাশবোর্ড</span>
+          </button>
+          <button class="nav-link" data-page="profiles" onclick="page('profiles', this)">
+            <span class="nav-icon">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/>
+              </svg>
+            </span>
+            <span class="nav-label">কাজ</span>
+          </button>
+          <button class="nav-link" data-page="upload" onclick="page('upload', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+              </svg>
+            </span>
+            <span class="nav-label">জমা</span>
+          </button>
+          <button class="nav-link" data-page="followers" onclick="page('followers', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+              </svg>
+            </span>
+            <span class="nav-label">গাইড</span>
+          </button>
+          <button class="nav-link" data-page="others" onclick="page('others', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+              </svg>
+            </span>
+            <span class="nav-label">রেফার</span>
+          </button>
+          <button class="nav-link" data-page="help" onclick="page('help', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+              </svg>
+            </span>
+            <span class="nav-label">হেল্প</span>
+          </button>
+
+          <!-- Admin Panel Button (Visible to Super Admin & Manager Admin) -->
+          <button id="adminNavBtn" class="nav-link nav-admin hidden" data-page="admin" onclick="page('admin', this)">
+            <span class="nav-icon" id="adminNavIcon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+              </svg>
+            </span>
+            <span class="nav-label" id="adminNavTitle">প্যানেল</span>
+          </button>
+
+          <!-- My Account Navigation Item -->
+          <button class="nav-link nav-account-btn" data-page="account" onclick="page('account', this)">
+            <span class="nav-icon nav-account-icon" id="navAccountIcon">
+              <img id="navAccountImg" src="" alt="Profile" class="nav-avatar-img hidden" referrerpolicy="no-referrer">
+              <span id="navAccountDefaultIcon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+            </span>
+            <span class="nav-label">একাউন্ট</span>
+          </button>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN WRAPPER (Right Side) -->
+    <div class="main-wrapper">
+
+      <!-- TOP HEADER BAR (Stretches across top of main area) -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <!-- Mobile Brand Logo (visible only on mobile, click to go to Dashboard) -->
+          <div class="mobile-topbar-brand brand-clickable" onclick="page('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+            <img src="assets/logo.png" alt="PayWork" class="mobile-logo-img">
+            <span class="mobile-brand-title">PayWork</span>
+          </div>
+          <div class="desktop-topbar-titles">
+            <h2 id="pageTitle" class="topbar-title">ড্যাশবোর্ড</h2>
+            <p id="pageSubtitle" class="topbar-subtitle">আপনার দৈনন্দিন কাজের বিবরণ ও কার্যক্রম</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <!-- Mobile Admin Quick Button (Visible to admins on mobile) -->
+          <button id="mobileAdminTopBtn" class="mobile-admin-badge-btn hidden" onclick="page('admin')" title="এডমিন প্যানেল">
+            <span id="mobileAdminTopIcon">🛡️</span>
+            <span id="mobileAdminTopText">প্যানেল</span>
+          </button>
+          <div class="role-badge-pill">
+            <span class="status-dot"></span>
+            <span class="status-text" id="roleBadge">সক্রিয় সদস্য</span>
+          </div>
+          <div class="user-chip-pill" id="userChip" onclick="page('account')" title="My Account">
+            <img id="userChipAvatar" src="" alt="Avatar" class="userchip-avatar hidden" referrerpolicy="no-referrer">
+            <span id="userChipText">সদস্য অ্যাকাউন্ট</span>
+          </div>
+          <button id="headerLogoutBtn" class="topbar-logout-btn" onclick="logout()" title="লগআউট">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>লগআউট</span>
+          </button>
+        </div>
+
+        <!-- Mobile 3-Line Hamburger Menu Button (Visible only on mobile) -->
+        <button id="mobileMenuBtn" class="mobile-hamburger-btn" onclick="toggleMobileDrawer()" title="মেনু খুলুন" aria-label="মেনু">
+          <span class="bar bar-1"></span>
+          <span class="bar bar-2"></span>
+          <span class="bar bar-3"></span>
+        </button>
+      </header>
+
+      <!-- Main Content Area with Pages -->
+      <main class="main-content">
+
+        <!-- PAGE: HOME (Dashboard) -->
+        <div id="homePage" class="page-pane">
+          <!-- Welcome Hero Banner -->
+          <div class="hero-card">
+            <!-- Decorative Ambient Glow & Mesh Elements -->
+            <div class="hero-ambient-glow glow-1"></div>
+            <div class="hero-ambient-glow glow-2"></div>
+            <div class="hero-mesh-overlay"></div>
+
+            <div class="hero-content">
+              <div class="hero-badge-wrap">
+                <span class="hero-badge" id="heroRoleBadge">PayWork Official</span>
+              </div>
+              <h2 class="hero-title" id="welcomeHeroName">স্বাগতম, সদস্য!</h2>
+              <p class="hero-subtitle">সহজ অনলাইন কাজ সম্পন্ন করুন এবং নিয়মিত ইনকাম তৈরি করুন। আপনার রেফারেল কোড বন্ধুদের সাথে শেয়ার করে প্রতি সফল রেফারে ৫ টাকা বোনাস উপভোগ করুন।</p>
+              <div class="hero-actions">
+                <button class="hero-btn-primary" onclick="page('upload', document.querySelector('[data-page=upload]'))">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" x2="12" y1="3" y2="15"/>
+                  </svg>
+                  <span>নতুন Username জমা দিন</span>
+                </button>
+                <button class="hero-btn-secondary" onclick="page('profiles', document.querySelector('[data-page=profiles]'))">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                  <span>প্রোফাইল তালিকা দেখুন</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Professional Live Quick-Stats Glass Widget (Replaces Logo) -->
+            <div class="hero-glass-widget">
+              <div class="hero-widget-header">
+                <div class="hero-live-indicator">
+                  <span class="live-dot"></span>
+                  <span class="live-text">লাইভ ড্যাশবোর্ড</span>
+                </div>
+                <span class="hero-verified-chip">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  ভেরিফাইড
+                </span>
+              </div>
+
+              <div class="hero-widget-body">
+                <!-- Stat 1: Today's Tasks -->
+                <div class="hero-stat-row">
+                  <div class="hero-stat-meta">
+                    <span class="hero-stat-label">আজকের জমা</span>
+                    <strong class="hero-stat-val" id="heroTodayCount">০ / ১০</strong>
+                  </div>
+                  <div class="hero-progress-track">
+                    <div class="hero-progress-fill" id="heroProgressBar" style="width: 0%;"></div>
+                  </div>
+                  <div class="hero-stat-hint">
+                    <span>দৈনিক সীমা ১০টি</span>
+                    <span id="heroProgressPercent">০% সম্পন্ন</span>
+                  </div>
+                </div>
+
+                <div class="hero-stat-divider"></div>
+
+                <!-- Stat 2: Referral Balance -->
+                <div class="hero-stat-row">
+                  <div class="hero-stat-meta">
+                    <span class="hero-stat-label">রেফার বোনাস আয়</span>
+                    <strong class="hero-stat-val hero-stat-accent" id="heroRefBalance">৳০</strong>
+                  </div>
+                  <button class="hero-widget-link-btn" onclick="page('others', document.querySelector('[data-page=others]'))">
+                    <span>রেফারেল ও আয় বিবরণ</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+
+
+          <!-- Quick Action Cards (2x2 grid on mobile) -->
+          <div class="quick-grid">
+            <button class="quick-card" onclick="page('profiles', document.querySelector('[data-page=profiles]'))">
+              <div class="quick-icon-wrap icon-tiktok">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">TikTok প্রোফাইল</span>
+                <span class="quick-desc">সদস্যদের প্রোফাইল ফলো করুন</span>
+              </div>
+            </button>
+
+            <button class="quick-card" onclick="page('upload', document.querySelector('[data-page=upload]'))">
+              <div class="quick-icon-wrap icon-upload">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="12" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">Username Upload</span>
+                <span class="quick-desc">প্রতিদিন ১০টি ইউজারনেম জমা</span>
+              </div>
+            </button>
+
+            <button class="quick-card" onclick="page('others', document.querySelector('[data-page=others]'))">
+              <div class="quick-icon-wrap icon-gift">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">রেফার বোনাস</span>
+                <span class="quick-desc">বন্ধু রেফার করে আয় করুন</span>
+              </div>
+            </button>
+
+            <button class="quick-card" onclick="page('followers', document.querySelector('[data-page=followers]'))">
+              <div class="quick-icon-wrap icon-guide">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">ফলোয়ার গাইড</span>
+                <span class="quick-desc">অ্যাকাউন্ট বৃদ্ধির টিপস</span>
+              </div>
+            </button>
+
+            <button class="quick-card" onclick="page('account', document.querySelector('[data-page=account]'))">
+              <div class="quick-icon-wrap icon-user">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">My Account</span>
+                <span class="quick-desc">ব্যক্তিগত প্রোফাইল ও ব্যালেন্স</span>
+              </div>
+            </button>
+
+            <button class="quick-card" onclick="page('help', document.querySelector('[data-page=help]'))">
+              <div class="quick-icon-wrap icon-help">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+              </div>
+              <div class="quick-info">
+                <span class="quick-title">Help Line</span>
+                <span class="quick-desc">WhatsApp সাপোর্ট যোগাযোগ</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Stats Overview -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">আজকের জমা</span>
+                <span class="stat-icon-sm">📝</span>
+              </div>
+              <strong class="stat-value" id="todayCount">০ / ১০</strong>
+              <span class="stat-desc">দৈনিক সীমা ১০টি</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">সর্বমোট জমা</span>
+                <span class="stat-icon-sm">🌐</span>
+              </div>
+              <strong class="stat-value" id="totalCount">০</strong>
+              <span class="stat-desc">লাইভ ক্লাউড ডাটা</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">পর্যালোচনা সম্পন্ন</span>
+                <span class="stat-icon-sm">✅</span>
+              </div>
+              <strong class="stat-value" id="doneCount">০</strong>
+              <span class="stat-desc">সফলভাবে পর্যালোচিত</span>
+            </div>
+            <div class="stat-card stat-highlight">
+              <div class="stat-header">
+                <span class="stat-label">রেফার আয়</span>
+                <span class="stat-icon-sm">💰</span>
+              </div>
+              <strong class="stat-value" id="homeRefBalance">৳০</strong>
+              <span class="stat-desc" id="homeRefCount">মোট রেফার: ০ জন</span>
+            </div>
+          </div>
+
+          <!-- Activity Panel -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3>দৈনিক নির্দেশনা ও নোটিশ</h3>
+              <span class="badge-tag">নিয়মাবলী</span>
+            </div>
+            <p class="panel-desc" id="dailyNoticeText">
+              প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।
+            </p>
+          </div>
+        </div>
+
+        <!-- PAGE: PROFILES -->
+        <div id="profilesPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3>সদস্যদের জমা দেওয়া প্রোফাইল</h3>
+                <p class="panel-desc">নিচের তালিকা থেকে TikTok প্রোফাইল ভিজিট করুন এবং ফলো সম্পন্ন করার পর <strong>Done ✅</strong> চাপুন।</p>
+              </div>
+              <button class="btn-secondary" onclick="fetchLivePosts()">↻ রিফ্রেশ</button>
+            </div>
+
+            <div class="notice-box">
+              <span class="notice-icon">ℹ️</span>
+              <span>বাটনে চাপ দিলে অফিসিয়াল TikTok প্রোফাইল খুলবে। ফলো করার পর এখানে ফিরে এসে Done ✅ চিহ্নিত করুন।</span>
+            </div>
+
+            <div class="profile-list" id="profileList">
+              <p class="empty-text">ডাটা লোড হচ্ছে...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: UPLOAD -->
+        <div id="uploadPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3>TikTok Username Upload</h3>
+                <p class="panel-desc">প্রতি সদস্য বাংলাদেশ সময়ের প্রতিটি ক্যালেন্ডার দিনে সর্বোচ্চ ১০টি ইউজারনেম জমা দিতে পারবেন।</p>
+              </div>
+              <div class="limit-chip">আজকের বাকি: <b id="remainCount">১০</b> টি</div>
+            </div>
+
+            <div class="upload-form">
+              <label for="newHandle" class="form-label">TikTok Username লিখুন</label>
+              <div class="input-with-icon-button">
+                <span class="input-prefix">@</span>
+                <input id="newHandle" type="text" placeholder="username" class="has-prefix">
+                <button class="btn-primary" id="uploadSubmitBtn" onclick="addHandle()">জমা দিন</button>
+              </div>
+              <p class="form-help-text" id="uploadMsg">সঠিক ইউজারনেম লিখুন (যেমন: @user123)</p>
+            </div>
+
+            <div class="my-uploads-section">
+              <h4>আজকে আপনার জমা দেওয়া তালিকা</h4>
+              <div class="my-upload-list" id="myUploadList">
+                <p class="empty-text">আজকে এখনো কোনো ইউজারনেম জমা দেননি।</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: FOLLOWERS GUIDE -->
+        <div id="followersPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <h3>📘 ফলোয়ার ও আর্নিং গাইড</h3>
+              <span class="badge-tag">অফিসিয়াল গাইডলাইন</span>
+            </div>
+            <div class="guide-content">
+              <div class="guide-box">
+                <h4>১. নিয়মিত মানসম্মত কনটেন্ট প্রকাশ</h4>
+                <p>আপনার TikTok প্রোফাইলে নিয়মিত আকর্ষণীয় ও ট্রেন্ডিং ভিডিও আপলোড করুন। প্রতিদিন অন্তত ১-২টি ভিডিও সঠিক সময়ে পোস্ট করলে দর্শকদের নজর কাড়া সহজ হয়।</p>
+              </div>
+              <div class="guide-box">
+                <h4>২. সঠিক ট্রেন্ডিং অডিও ও হ্যাশট্যাগ ব্যবহার</h4>
+                <p>ভাইরাল ও ট্রেন্ডিং মিউজিক ব্যবহার করুন। আপনার ভিডিওর ক্যাটাগরি অনুযায়ী ট্রেন্ডিং হ্যাশট্যাগ (#fyp #foryou #viral #paywork) যুক্ত করুন।</p>
+              </div>
+              <div class="guide-box">
+                <h4>৩. দর্শকদের সাথে সম্পৃক্ততা (Engagement)</h4>
+                <p>ভিডিওর প্রতিটি কমেন্টের উত্তর দিন এবং অন্যান্য ক্রিয়েটরদের ভিডিওতে গঠনমূলক মন্তব্য করুন। কমিউনিটি যত বেশি এক্টিভ থাকবে, আপনার প্রোফাইল তত দ্রুত বৃদ্ধি পাবে।</p>
+              </div>
+              <div class="guide-box">
+                <h4>৪. পে-ওয়ার্ক সততা ও কমিউনিটি নীতি</h4>
+                <p>PayWork প্ল্যাটফর্মে কোনো রোবট বা ভুয়া কার্যকলাপ গ্রহণযোগ্য নয়। রিয়েল ইউজার হিসেবে পারস্পরিক সহযোগিতার মাধ্যমে আপনার অনলাইন ক্যারিয়ার গড়ে তুলুন।</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: MY ACCOUNT -->
+        <div id="accountPage" class="page-pane hidden">
+          <div class="account-card">
+            <div class="account-avatar-banner">
+              <div class="avatar-wrap">
+                <div class="avatar-circle" id="accountAvatarCircle">
+                  <img id="accountProfileImg" src="" alt="Profile" class="account-profile-img hidden" referrerpolicy="no-referrer">
+                  <span id="accountInitial">P</span>
+                </div>
+                <button class="avatar-edit-badge" onclick="changeProfilePhoto()" title="প্রোফাইল ছবি পরিবর্তন">📷</button>
+              </div>
+              <div class="account-title-box">
+                <h3 id="accountName">—</h3>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap;">
+                  <span class="badge-role" id="accountHandle">@username</span>
+                  <span class="badge-tag" id="accountRoleTag">মেম্বার</span>
+                  <button class="btn-sync-google" onclick="syncGooglePhoto()" id="syncGoogleBtn" title="আপনার Gmail এর প্রোফাইল ছবি সিঙ্ক করুন">
+                    <svg class="google-icon-sm" viewBox="0 0 48 48" width="14" height="14">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    <span>Gmail ছবি সিঙ্ক করুন</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="account-details-grid" id="accountInfo">
+              <!-- Populated dynamically -->
+            </div>
+
+            <div class="account-actions" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+              <button id="accountAdminBtn" class="btn-primary hidden" onclick="page('admin')">🛡️ এডমিন প্যানেল</button>
+              <button class="btn-danger" onclick="logout()">লগআউট করুন</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: REFERRAL & INCOME -->
+        <div id="othersPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3>🎁 রেফার করে ইনকাম করুন</h3>
+                <p class="panel-desc">আপনার রেফারেল কোড বা লিংক বন্ধুদের সাথে শেয়ার করুন। প্রতি সফল রেজিস্ট্রেশনে সাথে সাথে পাবেন ৫ টাকা বোনাস!</p>
+              </div>
+              <div class="bonus-rate-badge">বোনাস: ৳৫ / রেফার</div>
+            </div>
+
+            <div class="referral-box-grid">
+              <div class="ref-card">
+                <span class="ref-label">আপনার নিজস্ব রেফার কোড</span>
+                <div class="ref-code-display">
+                  <span id="myReferralCode" class="ref-code-text">PW------</span>
+                  <button class="btn-copy" onclick="copyReferral()">
+                    <span>📋 কোড কপি</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ref-card">
+                <span class="ref-label">আপনার রেফারেল শেয়ার লিংক</span>
+                <div class="ref-link-display">
+                  <input id="myReferralLink" type="text" readonly value="লিংক প্রস্তুত হচ্ছে...">
+                  <button class="btn-copy" onclick="copyReferralLink()">
+                    <span>🔗 লিংক কপি</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Share Buttons -->
+            <div class="share-actions">
+              <span>দ্রুত শেয়ার করুন:</span>
+              <button class="share-btn wa-share" onclick="shareWhatsApp()">
+                <span>WhatsApp-এ শেয়ার</span>
+              </button>
+              <button class="share-btn tg-share" onclick="shareTelegram()">
+                <span>Telegram-এ শেয়ার</span>
+              </button>
+            </div>
+
+            <!-- Referral Stats -->
+            <div class="stats-grid" style="margin-top: 20px;">
+              <div class="stat-card">
+                <span class="stat-label">মোট সফল রেফার</span>
+                <strong class="stat-value" id="refCount">০</strong>
+                <span class="stat-desc">সদস্য যুক্ত হয়েছে</span>
+              </div>
+              <div class="stat-card stat-highlight">
+                <span class="stat-label">মোট রেফার বোনাস</span>
+                <strong class="stat-value" id="refBalance">৳০</strong>
+                <span class="stat-desc">আপনার ওয়ালেটে যুক্ত</span>
+              </div>
+            </div>
+
+            <!-- Referred Members List -->
+            <div class="referred-list-box">
+              <h4>আপনার রেফারে যুক্ত সদস্যবৃন্দ</h4>
+              <div id="referredMembersList" class="referred-list">
+                <p class="empty-text">এখনো কোনো বন্ধু যুক্ত হননি। আপনার রেফার কোড শেয়ার করুন!</p>
+              </div>
+            </div>
+
+            <p class="note" id="refMessage">বন্ধুদের সাথে কোড শেয়ার করে আয় শুরু করুন।</p>
+          </div>
+        </div>
+
+        <!-- PAGE: HELP LINE -->
+        <div id="helpPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3>💬 অফিসিয়াল হেল্প লাইন ও সাপোর্ট</h3>
+                <p class="panel-desc">অ্যাকাউন্ট, কাজ অথবা পেমেন্ট সংক্রান্ত যেকোনো তথ্যের জন্য সরাসরি আমাদের সাপোর্টে যোগাযোগ করুন।</p>
+              </div>
+            </div>
+
+            <div class="help-card-body">
+              <div class="support-channel">
+                <div class="channel-icon wa-color">💬</div>
+                <div class="channel-info">
+                  <h4>WhatsApp অফিসিয়াল সাপোর্ট</h4>
+                  <p>যেকোনো সমস্যায় সরাসরি চ্যাট করুন আমাদের সাপোর্ট টিমের সাথে।</p>
+                  <a class="btn-whatsapp" href="https://wa.me/8801830432661" target="_blank" rel="noopener noreferrer">
+                    <span>WhatsApp খুলুন (01830432661)</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="faq-section">
+                <h4>সাধারণ প্রশ্নোত্তর (FAQ)</h4>
+                <div class="faq-item">
+                  <strong>প্রশ্ন: দৈনিক আপলোড লিমিট কখন রিসেট হয়?</strong>
+                  <p>উত্তর: প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় কাউন্টার স্বয়ংক্রিয়ভাবে ০ থেকে শুরু হয়।</p>
+                </div>
+                <div class="faq-item">
+                  <strong>প্রশ্ন: রেফার বোনাস কিভাবে যুক্ত হয়?</strong>
+                  <p>উত্তর: নতুন কোনো সদস্য আপনার রেফার কোড ব্যবহার করে অ্যাকাউন্ট খুললেই আপনার ব্যালেন্সে তাৎক্ষণিক ৫ টাকা যোগ হয়।</p>
+                </div>
+                <div class="faq-item">
+                  <strong>প্রশ্ন: একটি ডিভাইসে বা মোবাইল নম্বরে কয়টি অ্যাকাউন্ট খোলা যাবে?</strong>
+                  <p>উত্তর: নিয়ম অনুযায়ী একই নম্বরে সর্বোচ্চ ২টি অ্যাকাউন্ট খোলা যাবে।</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: ADMIN PANEL (Super Admin & Manager Admin Only) -->
+        <div id="adminPage" class="page-pane hidden">
+          <div class="card-panel">
+            <div class="panel-header">
+              <div>
+                <h3 id="adminPageHeaderTitle">👑 এডমিন কন্ট্রোল প্যানেল</h3>
+                <p class="panel-desc" id="adminPageHeaderDesc">প্ল্যাটফর্ম ইউজার, ব্যালেন্স এবং পোস্ট ম্যানেজমেন্ট</p>
+              </div>
+              <div class="role-chip" id="adminRoleBadge">এডমিন সক্রিয়</div>
+            </div>
+
+            <!-- Admin Sub Tabs -->
+            <div class="admin-sub-tabs">
+              <button class="admin-tab-btn active" id="adminUsersTabBtn" onclick="switchAdminSubTab('users')">👥 সকল সদস্য ও ব্যালেন্স</button>
+              <button class="admin-tab-btn" id="adminPostsTabBtn" onclick="switchAdminSubTab('posts')">📝 পোস্ট মডারেশন</button>
+              <button class="admin-tab-btn" id="adminTeamTabBtn" onclick="switchAdminSubTab('team')">🛡️ এডমিন রোস্টার</button>
+              <button class="admin-tab-btn hidden" id="adminSettingsTabBtn" onclick="switchAdminSubTab('settings')">⚙️ ওয়েবসাইট সেটিংস</button>
+            </div>
+
+            <!-- Admin Sub Tab: Users -->
+            <div id="adminSubUsers" class="admin-sub-pane">
+              <div class="admin-search-row">
+                <input type="text" id="adminUserSearchInput" placeholder="🔍 নাম, ইমেইল, হ্যান্ডেল বা ফোন নম্বর দিয়ে খুঁজুন..." oninput="filterAdminUsers()">
+                <button class="btn-secondary" onclick="loadAllUsersForAdmin()">↻ রিফ্রেশ</button>
+              </div>
+              <div class="admin-table-container">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>সদস্য</th>
+                      <th>যোগাযোগ</th>
+                      <th>রোল</th>
+                      <th>রেফারেন্স</th>
+                      <th>ব্যালেন্স</th>
+                      <th>একশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminUsersTableBody">
+                    <tr><td colspan="6" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Admin Sub Tab: Posts -->
+            <div id="adminSubPosts" class="admin-sub-pane hidden">
+              <div class="admin-search-row">
+                <button class="btn-secondary" onclick="loadAllPostsForAdmin()">↻ পোস্ট রিফ্রেশ</button>
+                <span class="post-count-badge" id="adminTotalPostsBadge">মোট পোস্ট: ০</span>
+              </div>
+              <div class="admin-table-container">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>TikTok Handle</th>
+                      <th>জমাদাতার নাম</th>
+                      <th>তারিখ</th>
+                      <th>অবস্থা</th>
+                      <th>একশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminPostsTableBody">
+                    <tr><td colspan="5" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Admin Sub Tab: Team Roster -->
+            <div id="adminSubTeam" class="admin-sub-pane hidden">
+              <div class="admin-team-grid">
+                <div class="admin-card super-admin-card">
+                  <div class="admin-card-header">
+                    <span class="admin-card-icon">👑</span>
+                    <div>
+                      <h4>Super Admin (প্রধান নিয়ন্ত্রক)</h4>
+                      <span class="admin-badge">সম্পূর্ণ নিয়ন্ত্রণ</span>
+                    </div>
+                  </div>
+                  <div class="admin-card-body">
+                    <p><strong>Super Admin 1:</strong> anuyari85@gmail.com</p>
+                    <p><strong>UID 1:</strong> <code>kDqOyNBoCITGIyMpAqpd0Tqh7Uc2</code></p>
+                    <p style="margin-top: 6px;"><strong>Super Admin 2 (PC):</strong> vyrqonix.info@gmail.com</p>
+                    <p><strong>UID 2:</strong> <code>sG9SvknKSWc8KJRX4Aez9GraFHJ3</code></p>
+                    <p class="admin-perms">✓ সকল ইউজারের ব্যালেন্স পরিবর্তন ✓ ডাটা ডিলিট ও ম্যানেজমেন্ট ✓ প্ল্যাটফর্ম কনফিগারেশন</p>
+                  </div>
+                </div>
+
+                <div class="admin-card manager-admin-card">
+                  <div class="admin-card-header">
+                    <span class="admin-card-icon">🛡️</span>
+                    <div>
+                      <h4>Manager Admin (ব্যবস্থাপক)</h4>
+                      <span class="admin-badge">পোস্ট ও সদস্য তদারকি</span>
+                    </div>
+                  </div>
+                  <div class="admin-card-body">
+                    <p><strong>Email:</strong> muradexplore2012@gmail.com</p>
+                    <p><strong>UID:</strong> <code>3Zuj1dYzQaS9TENwuqE7DUhQxY53</code></p>
+                    <p class="admin-perms">✓ জমা দেওয়া ইউজারনেম রিভিউ ✓ পোস্ট এপ্রুভাল ও ডিলিট ✓ ইউজার অ্যাক্টিভিটি মনিটরিং</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin Sub Tab: Website Settings (Super Admin Only) -->
+            <div id="adminSubSettings" class="admin-sub-pane hidden">
+              <div class="settings-sub-header">
+                <div>
+                  <h3 class="settings-title">⚙️ ওয়েবসাইট ও প্ল্যাটফর্ম সেটিংস</h3>
+                  <p class="settings-subtitle">এই অপশনটি শুধুমাত্র <strong>সুপার এডমিন</strong> অ্যাক্সেস করতে পারেন। এখান থেকে নাম, লোগো, বা নিয়মাবলী পরিবর্তন করলে পুরো ওয়েবসাইটে রিয়েলটাইমে আপডেট হবে।</p>
+                </div>
+                <div class="settings-badge-pill">👑 Super Admin Only</div>
+              </div>
+
+              <div class="settings-grid">
+                <!-- Card 1: Branding & Logo -->
+                <div class="setting-card">
+                  <div class="setting-card-title">
+                    <span class="setting-card-icon">🎨</span>
+                    <h4>ব্র্যান্ডিং ও পরিচয়</h4>
+                  </div>
+                  <div class="setting-card-body">
+                    <div class="field">
+                      <label for="setSiteName">ওয়েবসাইটের নাম (Website Name)</label>
+                      <input id="setSiteName" type="text" placeholder="যেমন: PayWork" value="PayWork">
+                    </div>
+                    <div class="field">
+                      <label for="setSiteTagline">ট্যাগলাইন / স্লোগান (Tagline)</label>
+                      <input id="setSiteTagline" type="text" placeholder="যেমন: WORK MORE, EARN MORE" value="WORK MORE, EARN MORE">
+                    </div>
+                    
+                    <div class="field">
+                      <label>ওয়েবসাইট লোগো (Website Logo)</label>
+                      <div class="logo-setting-wrap">
+                        <div class="logo-preview-box">
+                          <img id="setLogoPreview" src="assets/logo.png" alt="Logo Preview" class="logo-preview-img">
+                        </div>
+                        <div class="logo-controls">
+                          <label for="setLogoFileInput" class="btn-secondary logo-upload-btn">
+                            📁 ডিভাইস থেকে ছবি সিলেক্ট করুন
+                          </label>
+                          <input type="file" id="setLogoFileInput" accept="image/*" style="display:none;" onchange="handleLogoFileUpload(event)">
+                          <span class="logo-hint">বা সরাসরি ছবির ওয়েব লিংক (URL) দিন:</span>
+                          <input type="url" id="setLogoUrlInput" placeholder="https://example.com/logo.png" oninput="updateLogoPreviewFromUrl()">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card 2: Rules & Earnings -->
+                <div class="setting-card">
+                  <div class="setting-card-title">
+                    <span class="setting-card-icon">💰</span>
+                    <h4>কাজের লিমিট ও বোনাস রুলস</h4>
+                  </div>
+                  <div class="setting-card-body">
+                    <div class="field">
+                      <label for="setDailyLimit">দৈনিক ইউজারনেম জমা লিমিট (প্রতি সদস্য)</label>
+                      <div class="input-unit-wrap">
+                        <input id="setDailyLimit" type="number" min="1" max="100" value="10">
+                        <span class="input-unit">টি / দিন</span>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="setReferralBonus">প্রতি সফল রেফারে বোনাস টাকা (৳)</label>
+                      <div class="input-unit-wrap">
+                        <input id="setReferralBonus" type="number" min="0" max="500" value="5">
+                        <span class="input-unit">টাকা</span>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="setHelpPhone">সাপোর্ট হোয়াটসঅ্যাপ / হেল্পলাইন নম্বর</label>
+                      <input id="setHelpPhone" type="text" placeholder="যেমন: 018XXXXXXXX" value="01800000000">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card 3: Notice & Announcements (Full width) -->
+                <div class="setting-card full-width">
+                  <div class="setting-card-title">
+                    <span class="setting-card-icon">📢</span>
+                    <h4>ড্যাশবোর্ড নোটিশ ও নির্দেশনা</h4>
+                  </div>
+                  <div class="setting-card-body">
+                    <div class="field">
+                      <label for="setNoticeText">দৈনিক নোটিশ বোর্ড লেখা</label>
+                      <textarea id="setNoticeText" rows="3" placeholder="সদস্যদের জন্য নোটিশ লিখুন...">প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।</textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="settings-actions-bar">
+                <button class="btn-primary btn-save-settings" id="saveSettingsBtn" onclick="savePlatformSettings()">
+                  💾 সেটিংস সংরক্ষণ করুন
+                </button>
+                <button class="btn-secondary" onclick="resetPlatformSettings()">
+                  ↺ ডিফল্ট রিস্টোর
+                </button>
+                <span id="settingsSaveStatus" class="settings-status-text"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Bottom Footer -->
+      <footer class="main-footer">
+        <div class="footer-inner">
+          <p>© 2026 <strong>PayWork</strong> (Work More, Earn More). All Rights Reserved.</p>
+          <p class="footer-sub">Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।</p>
+        </div>
+      </footer>
+    </div>
+
+    <!-- MOBILE SIDE DRAWER BACKDROP & DRAWER MENU -->
+    <div id="mobileDrawerBackdrop" class="drawer-backdrop" onclick="closeMobileDrawer()"></div>
+
+    <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+      <!-- Drawer Header -->
+      <div class="drawer-header">
+        <div class="drawer-brand brand-clickable" onclick="drawerNavigate('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+          <img src="assets/logo.png" alt="PayWork" class="drawer-logo">
+          <div class="drawer-brand-text">
+            <span class="drawer-app-name">PayWork</span>
+            <span class="drawer-app-tagline">Work More, Earn More</span>
+          </div>
+        </div>
+        <button class="drawer-close-btn" onclick="closeMobileDrawer()" aria-label="মেনু বন্ধ করুন" title="বন্ধ করুন">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer User Profile Card -->
+      <div class="drawer-user-card" onclick="drawerNavigate('account')">
+        <div class="drawer-avatar-wrap">
+          <img id="drawerAvatarImg" src="" alt="Profile" class="drawer-avatar-img hidden" referrerpolicy="no-referrer">
+          <div id="drawerAvatarInitial" class="drawer-avatar-initial">P</div>
+        </div>
+        <div class="drawer-user-info">
+          <div class="drawer-user-name" id="drawerUserName">সদস্য</div>
+          <div class="drawer-user-role" id="drawerUserRole">
+            <span class="status-dot"></span>
+            <span id="drawerRoleText">সক্রিয় সদস্য</span>
+          </div>
+        </div>
+        <span class="drawer-user-arrow">›</span>
+      </div>
+
+      <!-- Drawer Navigation Links -->
+      <div class="drawer-menu-scroll">
+        <div class="drawer-nav-group-title">মেনু তালিকা</div>
+        <nav class="drawer-nav">
+          <button class="drawer-nav-item active" data-page="home" onclick="drawerNavigate('home')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+              </svg>
+            </span>
+            <span class="drawer-label">ড্যাশবোর্ড</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="profiles" onclick="drawerNavigate('profiles')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/>
+              </svg>
+            </span>
+            <span class="drawer-label">TikTok কাজ</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="upload" onclick="drawerNavigate('upload')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+              </svg>
+            </span>
+            <span class="drawer-label">Username জমা</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="followers" onclick="drawerNavigate('followers')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+              </svg>
+            </span>
+            <span class="drawer-label">ফলোয়ার গাইড</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="others" onclick="drawerNavigate('others')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+              </svg>
+            </span>
+            <span class="drawer-label">রেফার ও আয়</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="help" onclick="drawerNavigate('help')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+              </svg>
+            </span>
+            <span class="drawer-label">হেল্প লাইন</span>
+          </button>
+
+          <!-- Admin / Manager Special Drawer Item (Only visible to admins/managers) -->
+          <button id="drawerAdminBtn" class="drawer-nav-item drawer-nav-admin hidden" data-page="admin" onclick="drawerNavigate('admin')">
+            <span class="drawer-icon" id="drawerAdminIcon">🛡️</span>
+            <span class="drawer-label" id="drawerAdminTitle">এডমিন প্যানেল</span>
+          </button>
+
+          <button class="drawer-nav-item" data-page="account" onclick="drawerNavigate('account')">
+            <span class="drawer-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span class="drawer-label">আমার একাউন্ট</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Drawer Footer (Logout & App Info) -->
+      <div class="drawer-footer">
+        <button class="drawer-logout-btn" onclick="closeMobileDrawer(); logout();">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>লগআউট করুন</span>
+        </button>
+        <div class="drawer-app-version">PayWork v1.0 • Bangladesh</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (Direct Child of Body - 100% Fixed Viewport) -->
+  <nav class="mobile-bottom-nav hidden" id="mobileBottomNav">
+    <!-- 1. Dashboard -->
+    <button class="mobile-nav-item active" data-page="home" onclick="page('home')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+        </svg>
+      </div>
+      <span class="mobile-nav-label">ড্যাশবোর্ড</span>
+    </button>
+
+    <!-- 2. Work / Tasks (কাজ) -->
+    <button class="mobile-nav-item" data-page="profiles" onclick="page('profiles')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+        </svg>
+      </div>
+      <span class="mobile-nav-label">কাজ</span>
+    </button>
+
+    <!-- 3. Upload Username (জমা) -->
+    <button class="mobile-nav-item" data-page="upload" onclick="page('upload')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="12" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <span class="mobile-nav-label">জমা</span>
+    </button>
+
+    <!-- 4. Referral & Earn (রেফার) -->
+    <button class="mobile-nav-item" data-page="others" onclick="page('others')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+        </svg>
+      </div>
+      <span class="mobile-nav-label">রেফার</span>
+    </button>
+
+    <!-- 5. Help Line (হেল্প) -->
+    <button class="mobile-nav-item" data-page="help" onclick="page('help')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+      </div>
+      <span class="mobile-nav-label">হেল্প</span>
+    </button>
+
+    <!-- 6. User Account Profile (একাউন্ট) -->
+    <button class="mobile-nav-item" data-page="account" onclick="page('account')">
+      <div class="mobile-nav-glow"></div>
+      <div class="mobile-nav-icon mobile-avatar-icon-wrap">
+        <img id="mobileNavAvatarImg" src="" alt="Account" class="mobile-nav-avatar hidden" referrerpolicy="no-referrer">
+        <div id="mobileNavAvatarInitial" class="mobile-avatar-placeholder">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+      </div>
+      <span class="mobile-nav-label">একাউন্ট</span>
+    </button>
+  </nav>
+
+  <script src="js/app.js?v=4.1"></script>
+</body>
+</html>
