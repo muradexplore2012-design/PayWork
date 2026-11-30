@@ -91,11 +91,126 @@ function determineRole(uid, email) {
 const $ = (id) => document.getElementById(id);
 
 let authMode = 'login';
+let isRegistering = false; // Flag to prevent onAuthStateChanged race condition during registration
 let currentUserData = null; // Profile data from Firestore
 let currentFirebaseUser = null; // Firebase Auth user object
 let livePostsUnsubscribe = null;
 let allUsersCache = [];
 let allPostsCache = [];
+let openedFollowMap = {}; // Tracks in-session opened posts for follow verification
+
+// Get followed posts for current logged in user (LocalStorage + Firestore sync)
+function getUserFollowedPosts() {
+  if (!currentFirebaseUser) return [];
+  try {
+    const raw = localStorage.getItem('paywork_followed_' + currentFirebaseUser.uid);
+    const localList = raw ? JSON.parse(raw) : [];
+    const serverList = (currentUserData && Array.isArray(currentUserData.followedPosts)) ? currentUserData.followedPosts : [];
+    return Array.from(new Set([...localList, ...serverList]));
+  } catch (e) {
+    return [];
+  }
+}
+
+// Get today's follow count for current user
+function getTodayFollowsCount() {
+  if (!currentFirebaseUser) return 0;
+  const todayKey = getDhakaDayKey();
+  try {
+    const raw = localStorage.getItem(`paywork_today_follows_${currentFirebaseUser.uid}_${todayKey}`);
+    const localCount = raw ? parseInt(raw, 10) : 0;
+    const serverCount = (currentUserData && currentUserData.lastFollowDay === todayKey) ? (currentUserData.todayFollowsCount || 0) : 0;
+    return Math.max(localCount, serverCount);
+  } catch (e) {
+    return 0;
+  }
+}
+
+// Record a completed follow for current user
+function recordUserFollow(postId) {
+  if (!currentFirebaseUser) return;
+  const todayKey = getDhakaDayKey();
+  
+  // 1. Update followed posts list
+  const list = getUserFollowedPosts();
+  if (!list.includes(postId)) list.push(postId);
+  try {
+    localStorage.setItem('paywork_followed_' + currentFirebaseUser.uid, JSON.stringify(list));
+  } catch (e) {}
+
+  // 2. Increment today's follow count
+  const newCount = getTodayFollowsCount() + 1;
+  try {
+    localStorage.setItem(`paywork_today_follows_${currentFirebaseUser.uid}_${todayKey}`, newCount.toString());
+  } catch (e) {}
+
+  if (currentUserData) {
+    currentUserData.followedPosts = list;
+    currentUserData.todayFollowsCount = newCount;
+    currentUserData.lastFollowDay = todayKey;
+  }
+
+  // 3. Sync to Firestore in background
+  db.collection('users').doc(currentFirebaseUser.uid).update({
+    followedPosts: firebase.firestore.FieldValue.arrayUnion(postId),
+    todayFollowsCount: newCount,
+    lastFollowDay: todayKey
+  }).catch(console.warn);
+}
+
+// Background Sync for Referral Earnings (Guarantees Referrer gets their ৳5 per registered user)
+async function syncUserReferrals() {
+  if (!currentFirebaseUser || !currentUserData || !currentUserData.referralCode) return;
+  try {
+    const myCode = currentUserData.referralCode.trim().toUpperCase();
+    const snap = await db.collection('users').where('referredByCode', '==', myCode).get();
+    
+    const referredUsers = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      if (doc.id !== currentFirebaseUser.uid) {
+        referredUsers.push({
+          uid: doc.id,
+          name: d.name || 'Member',
+          username: d.username || '',
+          date: d.createdAt ? (d.createdAt.toDate ? d.createdAt.toDate().toISOString() : new Date().toISOString()) : new Date().toISOString()
+        });
+      }
+    });
+
+    const bonusPerRef = currentPlatformSettings.referralBonus !== undefined ? currentPlatformSettings.referralBonus : 5;
+    const earnedRefBalance = referredUsers.length * bonusPerRef;
+    
+    const currentStoredRefBal = currentUserData.referralBalance || 0;
+    const currentStoredTotalBal = currentUserData.balance !== undefined ? currentUserData.balance : currentStoredRefBal;
+
+    let needsUpdate = false;
+    const updates = {};
+
+    if (earnedRefBalance > currentStoredRefBal) {
+      const diff = earnedRefBalance - currentStoredRefBal;
+      const newTotalBal = currentStoredTotalBal + diff;
+      currentUserData.referralBalance = earnedRefBalance;
+      currentUserData.balance = newTotalBal;
+      updates.referralBalance = earnedRefBalance;
+      updates.balance = newTotalBal;
+      needsUpdate = true;
+    }
+
+    if (!currentUserData.referrals || currentUserData.referrals.length !== referredUsers.length) {
+      currentUserData.referrals = referredUsers;
+      updates.referrals = referredUsers;
+      needsUpdate = true;
+    }
+
+    if (needsUpdate) {
+      await db.collection('users').doc(currentFirebaseUser.uid).update(updates).catch(console.warn);
+      renderStats();
+    }
+  } catch (err) {
+    console.warn('Referrals sync warning:', err);
+  }
+}
 
 // Compact Luxury Pill Toast (Non-overlapping & Ultra-clean)
 function showToast(message, type = 'info') {
@@ -241,6 +356,8 @@ function togglePw() {
 // Switch between Register & Login
 function showAuth(mode) {
   authMode = mode;
+  document.body.classList.remove('app-logged-in');
+  if ($('mobileBottomNav')) $('mobileBottomNav').classList.add('hidden');
   $('loginTab').classList.toggle('active', mode === 'login');
   $('regTab').classList.toggle('active', mode === 'reg');
   $('loginFields').classList.toggle('hidden', mode === 'reg');
@@ -295,13 +412,18 @@ async function signInWithGoogle() {
     if (!docSnap.exists) {
       // First time registration with Google
       let enteredRef = ($('refCode') ? $('refCode').value.trim().toUpperCase() : '') ||
+                       (localStorage.getItem('paywork_ref') || '') ||
                        (new URLSearchParams(window.location.search).get('ref') || '').toUpperCase();
       let referrerDoc = null;
 
       if (enteredRef) {
-        const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
-        if (!refSnap.empty) {
-          referrerDoc = refSnap.docs[0];
+        try {
+          const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
+          if (!refSnap.empty) {
+            referrerDoc = refSnap.docs[0];
+          }
+        } catch (e) {
+          console.warn('Google ref lookup warning:', e);
         }
       }
 
@@ -318,30 +440,43 @@ async function signInWithGoogle() {
         photoURL: fbUser.photoURL || '',
         role: calculatedRole,
         referralCode: userRefCode,
-        referralBalance: 0,
-        referrals: [],
+        referredByCode: enteredRef || null,
         referredBy: referrerDoc ? referrerDoc.id : null,
+        balance: 0,
+        referralBalance: 0,
+        taskBalance: 0,
+        followedPosts: [],
+        referrals: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
       await docRef.set(newProfile);
+      currentUserData = newProfile;
+      try { localStorage.removeItem('paywork_ref'); } catch (e) {}
 
       // Reward referrer
       if (referrerDoc) {
-        const refData = referrerDoc.data();
-        const updatedBalance = (refData.referralBalance || 0) + 5;
-        const updatedRefs = refData.referrals || [];
-        updatedRefs.push({
-          uid: fbUser.uid,
-          name: newProfile.name,
-          username: newProfile.username,
-          date: new Date().toISOString()
-        });
+        try {
+          const refData = referrerDoc.data();
+          const bonusRate = currentPlatformSettings.referralBonus || 5;
+          const updatedBalance = (refData.referralBalance || 0) + bonusRate;
+          const updatedTotal = (refData.balance !== undefined ? refData.balance : (refData.referralBalance || 0)) + bonusRate;
+          const updatedRefs = refData.referrals || [];
+          updatedRefs.push({
+            uid: fbUser.uid,
+            name: newProfile.name,
+            username: newProfile.username,
+            date: new Date().toISOString()
+          });
 
-        await db.collection('users').doc(referrerDoc.id).update({
-          referralBalance: updatedBalance,
-          referrals: updatedRefs
-        });
+          await db.collection('users').doc(referrerDoc.id).update({
+            balance: updatedTotal,
+            referralBalance: updatedBalance,
+            referrals: updatedRefs
+          });
+        } catch (refErr) {
+          console.warn('Referral update warning (will be synced automatically):', refErr);
+        }
       }
 
       showToast('Google দিয়ে সফলভাবে অ্যাকাউন্ট তৈরি হয়েছে!', 'success');
@@ -377,11 +512,18 @@ function applyReferralFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('ref');
     if (code) {
+      const cleanCode = code.trim().toUpperCase();
+      try { localStorage.setItem('paywork_ref', cleanCode); } catch (e) {}
       const refInput = $('refCode');
       if (refInput) {
-        refInput.value = code.trim().toUpperCase();
-        showAuth('reg');
-        showToast('রেফারেল কোড স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে!', 'info');
+        refInput.value = cleanCode;
+      }
+      showAuth('reg');
+      showToast(`রেফারেল কোড ${cleanCode} স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে!`, 'info');
+    } else {
+      const savedRef = localStorage.getItem('paywork_ref');
+      if (savedRef && $('refCode') && !$('refCode').value) {
+        $('refCode').value = savedRef;
       }
     }
   } catch (e) {
@@ -437,42 +579,63 @@ async function submitAuth() {
     }
 
     setAuthLoading(true);
+    isRegistering = true;
 
     try {
-      // 1. Check if username is already taken in Firestore
-      const handleSnap = await db.collection('users').where('usernameLower', '==', handle.toLowerCase()).get();
-      if (!handleSnap.empty) {
-        errorElem.textContent = 'এই TikTok Username-এ ইতোমধ্যে একটি অ্যাকাউন্ট খোলা আছে।';
+      // 1. Create user in Firebase Auth FIRST (establishes request.auth in Firebase)
+      const userCredential = await auth.createUserWithEmailAndPassword(email, pw);
+      const fbUser = userCredential.user;
+      currentFirebaseUser = fbUser;
+
+      await fbUser.updateProfile({ displayName: name }).catch(() => {});
+
+      // 2. Now authenticated, check if this TikTok Username is already taken by another account
+      let isDuplicateUsername = false;
+      try {
+        const handleSnap = await db.collection('users')
+          .where('usernameLower', '==', handle.toLowerCase())
+          .get();
+
+        if (!handleSnap.empty) {
+          const duplicate = handleSnap.docs.some(d => d.id !== fbUser.uid);
+          if (duplicate) {
+            isDuplicateUsername = true;
+          }
+        }
+      } catch (checkErr) {
+        console.warn('Username uniqueness check warning:', checkErr);
+      }
+
+      if (isDuplicateUsername) {
+        // Rollback created Auth account so user can fix their TikTok username
+        await fbUser.delete().catch(() => {});
+        await auth.signOut().catch(() => {});
+        currentFirebaseUser = null;
+        isRegistering = false;
+        errorElem.textContent = 'এই TikTok Username-এ ইতোমধ্যে একটি অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে অন্য Username ব্যবহার করুন।';
         setAuthLoading(false);
         newCaptcha();
         return;
       }
 
-      // 2. Check referral code if entered
-      const enteredRef = $('refCode').value.trim().toUpperCase();
+      // 3. Check referral code if entered
+      const enteredRef = ($('refCode') ? $('refCode').value.trim().toUpperCase() : '') || (localStorage.getItem('paywork_ref') || '');
       let referrerDoc = null;
       if (enteredRef) {
-        const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
-        if (refSnap.empty) {
-          errorElem.textContent = 'রেফারেল কোডটি সঠিক নয়। অনুগ্রহ করে সঠিক কোড দিন বা খালি রাখুন।';
-          setAuthLoading(false);
-          newCaptcha();
-          return;
+        try {
+          const refSnap = await db.collection('users').where('referralCode', '==', enteredRef).limit(1).get();
+          if (!refSnap.empty) {
+            referrerDoc = refSnap.docs[0];
+          }
+        } catch (refErr) {
+          console.warn('Referral check warning:', refErr);
         }
-        referrerDoc = refSnap.docs[0];
       }
 
-      // 3. Create user in Firebase Auth
-      const userCredential = await auth.createUserWithEmailAndPassword(email, pw);
-      const fbUser = userCredential.user;
-
-      await fbUser.updateProfile({ displayName: name });
-
-      // Determine initial role
+      // 4. Determine initial role & create user profile in Firestore
       const role = determineRole(fbUser.uid, email);
       const userRefCode = makeReferralCode();
 
-      // 4. Save profile in Firestore
       const userProfile = {
         uid: fbUser.uid,
         name: name,
@@ -480,42 +643,77 @@ async function submitAuth() {
         username: handle,
         usernameLower: handle.toLowerCase(),
         phone: phone,
+        photoURL: '',
         role: role,
         referralCode: userRefCode,
-        referralBalance: 0,
-        referrals: [],
+        referredByCode: enteredRef || null,
         referredBy: referrerDoc ? referrerDoc.id : null,
+        balance: 0,
+        referralBalance: 0,
+        taskBalance: 0,
+        followedPosts: [],
+        referrals: [],
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
 
       await db.collection('users').doc(fbUser.uid).set(userProfile);
+      currentUserData = userProfile;
+      try { localStorage.removeItem('paywork_ref'); } catch (e) {}
 
       // 5. Reward referrer if applicable
       if (referrerDoc) {
-        const refData = referrerDoc.data();
-        const updatedBalance = (refData.referralBalance || 0) + 5;
-        const updatedRefs = refData.referrals || [];
-        updatedRefs.push({
-          uid: fbUser.uid,
-          name: name,
-          username: handle,
-          date: new Date().toISOString()
-        });
+        try {
+          const refData = referrerDoc.data();
+          const bonusRate = currentPlatformSettings.referralBonus || 5;
+          const updatedBalance = (refData.referralBalance || 0) + bonusRate;
+          const updatedTotal = (refData.balance !== undefined ? refData.balance : (refData.referralBalance || 0)) + bonusRate;
+          const updatedRefs = refData.referrals || [];
+          updatedRefs.push({
+            uid: fbUser.uid,
+            name: name,
+            username: handle,
+            date: new Date().toISOString()
+          });
 
-        await db.collection('users').doc(referrerDoc.id).update({
-          referralBalance: updatedBalance,
-          referrals: updatedRefs
-        });
+          await db.collection('users').doc(referrerDoc.id).update({
+            balance: updatedTotal,
+            referralBalance: updatedBalance,
+            referrals: updatedRefs
+          });
+        } catch (refUpdateErr) {
+          console.warn('Referral balance update warning (will sync on login):', refUpdateErr);
+        }
       }
 
+      // 6. Preload fresh posts and enter app cleanly
+      try {
+        const postsSnap = await db.collection('posts')
+          .orderBy('createdAt', 'desc')
+          .limit(100)
+          .get();
+        allPostsCache = [];
+        postsSnap.forEach(doc => {
+          allPostsCache.push({ id: doc.id, ...doc.data() });
+        });
+      } catch (postErr) {
+        console.warn('Initial posts fetch warning:', postErr);
+      }
+
+      isRegistering = false;
       showToast('রেজিস্ট্রেশন সফল হয়েছে! PayWork-এ স্বাগতম।', 'success');
+      enterApp();
 
     } catch (err) {
+      isRegistering = false;
       console.error('Registration Error:', err);
       if (err.code === 'auth/email-already-in-use') {
         errorElem.textContent = 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে। লগইন করার চেষ্টা করুন।';
       } else if (err.code === 'auth/weak-password') {
         errorElem.textContent = 'পাসওয়ার্ডটি অত্যন্ত দুর্বল। আরও শক্তিশালী পাসওয়ার্ড দিন।';
+      } else if (err.code === 'auth/invalid-email') {
+        errorElem.textContent = 'ইমেইল ঠিকানাটি সঠিক নয়।';
+      } else if (err.code === 'permission-denied') {
+        errorElem.textContent = 'ডাটাবেস পারমিশন সমস্যা। Firebase Console-এ রুলস চেক করুন।';
       } else {
         errorElem.textContent = err.message || 'রেজিস্ট্রেশনে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
       }
@@ -628,6 +826,10 @@ async function logout() {
 // 5. AUTH STATE LISTENER (SESSION & ROLE HANDLING)
 // =========================================================
 auth.onAuthStateChanged(async (fbUser) => {
+  if (isRegistering) {
+    // submitAuth() is currently handling user creation, profile setup, and app entry
+    return;
+  }
   if (fbUser) {
     currentFirebaseUser = fbUser;
     try {
@@ -813,6 +1015,7 @@ function enterApp() {
   }
 
   listenToLivePosts();
+  syncUserReferrals();
 
   // Restore the exact page the user was on before refresh
   let savedPage = 'home';
@@ -827,7 +1030,7 @@ function enterApp() {
     }
   } catch (e) {}
 
-  page(savedPage);
+  page(savedPage, null, false);
   render();
 
   // Smoothly reveal dashboard now that CURRENT data is completely rendered
@@ -839,14 +1042,16 @@ function enterApp() {
 // =========================================================
 // 6. NAVIGATION & TABS
 // =========================================================
-function page(pageId, navButton) {
+function page(pageId, navButton, pushState = true) {
   const pages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
   if (!pages.includes(pageId)) pageId = 'home';
 
   try {
     sessionStorage.setItem('paywork_current_page', pageId);
-    if (location.hash !== '#' + pageId) {
-      history.replaceState(null, '', '#' + pageId);
+    if (pushState) {
+      if (location.hash !== '#' + pageId) {
+        history.pushState({ page: pageId }, '', '#' + pageId);
+      }
     }
   } catch (e) {}
 
@@ -888,6 +1093,53 @@ function page(pageId, navButton) {
 
   render();
 }
+
+// Global Go Back function for Topbar Back Button
+function goBack() {
+  const drawer = $('mobileDrawer');
+  if (drawer && drawer.classList.contains('open')) {
+    closeMobileDrawer();
+    return;
+  }
+  const withdrawModal = $('withdrawModal');
+  if (withdrawModal && !withdrawModal.classList.contains('hidden')) {
+    closeWithdrawModal();
+    return;
+  }
+  const balanceModal = $('balanceModal');
+  if (balanceModal && !balanceModal.classList.contains('hidden')) {
+    closeBalanceModal();
+    return;
+  }
+  page('home');
+}
+
+// Browser & Mobile Hardware Back Button Listener (Prevents accidentally exiting the app)
+window.addEventListener('popstate', (e) => {
+  const drawer = $('mobileDrawer');
+  if (drawer && drawer.classList.contains('open')) {
+    closeMobileDrawer();
+    return;
+  }
+  const withdrawModal = $('withdrawModal');
+  if (withdrawModal && !withdrawModal.classList.contains('hidden')) {
+    closeWithdrawModal();
+    return;
+  }
+  const balanceModal = $('balanceModal');
+  if (balanceModal && !balanceModal.classList.contains('hidden')) {
+    closeBalanceModal();
+    return;
+  }
+  if (e.state && e.state.page) {
+    page(e.state.page, null, false);
+  } else if (location.hash && location.hash !== '#home') {
+    const target = location.hash.replace(/^#/, '');
+    page(target, null, false);
+  } else {
+    page('home', null, false);
+  }
+});
 
 // =========================================================
 // 6.1 MOBILE SIDE DRAWER CONTROLS
@@ -996,11 +1248,22 @@ async function addHandle() {
 
   const today = getDhakaDayKey();
   const mineToday = allPostsCache.filter(p => p.ownerUid === currentFirebaseUser.uid && p.day === today);
+  const todayFollows = getTodayFollowsCount();
+  const allowedUploads = 1 + Math.floor(todayFollows / 100);
 
   if (mineToday.length >= 10) {
-    msg.textContent = '❌ আজকের ১০টি ইউজারনেম আপলোড সীমা সম্পন্ন হয়েছে। আগামীকাল আবার চেষ্টা করুন।';
+    msg.textContent = '❌ আজকের সর্বোচ্চ ১০টি ইউজারনেম আপলোড সীমা সম্পন্ন হয়েছে। আগামীকাল আবার চেষ্টা করুন।';
     msg.style.color = 'var(--danger)';
     showToast('আজকের ১০টি সীমা সম্পন্ন হয়েছে।', 'error');
+    return;
+  }
+
+  // Daily Rule: 1 free ID, then 100 follows required per additional ID
+  if (mineToday.length >= allowedUploads) {
+    const needed = (mineToday.length * 100) - todayFollows;
+    msg.textContent = `🔒 পরবর্তী আইডি জমা দিতে আরও ${bn(needed)}টি ফলো সম্পন্ন করতে হবে! (বর্তমানে সম্পন্ন: ${bn(todayFollows % 100)}/১০০টি)`;
+    msg.style.color = 'var(--danger)';
+    showToast(`পরবর্তী আইডি জমা দিতে আরও ${needed}টি ফলো কাজ সম্পন্ন করুন!`, 'warning');
     return;
   }
 
@@ -1020,7 +1283,8 @@ async function addHandle() {
       ownerName: currentUserData.name || currentFirebaseUser.displayName || 'Anonymous',
       day: today,
       reviewed: false,
-      opened: false,
+      completed: false,
+      followCount: 0,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
 
@@ -1039,34 +1303,35 @@ async function addHandle() {
   }
 }
 
-// Follow TikTok Profile
-async function followProfile(postId, handle) {
+// Follow TikTok Profile (Opens TikTok & updates button only for this specific card)
+function followProfile(postId, handle) {
   const url = `https://www.tiktok.com/@${encodeURIComponent(handle)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
-
-  try {
-    await db.collection('posts').doc(postId).update({ opened: true });
-    showToast(`@${handle} এর প্রোফাইল খোলা হয়েছে। ফলো করার পর Done বাটনে চাপুন।`, 'info');
-  } catch (err) {
-    console.error('Error updating opened status:', err);
-  }
+  openedFollowMap[postId] = true;
+  renderProfiles();
+  showToast(`@${handle} এর TikTok প্রোফাইল খোলা হয়েছে। ফলো করার পর Done বাটনে চাপুন।`, 'info');
 }
 
-// Mark Profile Follow as Done
+// Mark Profile Follow as Done (Per-user follow recording)
 async function markReviewed(postId) {
+  delete openedFollowMap[postId];
+  recordUserFollow(postId);
+  renderProfiles();
+  renderStats();
+  showToast('কাজটি সফলভাবে সম্পন্ন হয়েছে! ✅ (+১ ফলো যোগ হয়েছে)', 'success');
+
+  // Background update total follow count on post
   try {
     await db.collection('posts').doc(postId).update({
-      reviewed: true,
-      reviewedAt: firebase.firestore.FieldValue.serverTimestamp()
+      followCount: firebase.firestore.FieldValue.increment(1),
+      lastFollowedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    showToast('কাজটি সফলভাবে সম্পন্ন হিসেবে চিহ্নিত হয়েছে! ✅', 'success');
   } catch (err) {
-    console.error('Error marking reviewed:', err);
-    showToast('আপডেট করতে সমস্যা হয়েছে।', 'error');
+    console.warn('Post followCount update warning:', err);
   }
 }
 
-// Render Profiles List
+// Render Profiles List (Completely independent cards per ID)
 function renderProfiles() {
   const listEl = $('profileList');
   if (!listEl) return;
@@ -1076,11 +1341,19 @@ function renderProfiles() {
     return;
   }
 
+  const myFollowed = getUserFollowedPosts();
+
   listEl.innerHTML = allPostsCache.map((p) => {
+    const isFollowedByMe = myFollowed.includes(p.id);
+    const isOpened = openedFollowMap[p.id];
+    const isGloballyFinished = p.reviewed === true || p.completed === true;
+
     let actionBtn = '';
-    if (p.reviewed) {
+    if (isFollowedByMe) {
       actionBtn = '<span class="done-badge">Done ✅</span>';
-    } else if (p.opened) {
+    } else if (isGloballyFinished) {
+      actionBtn = '<span class="done-badge" style="background:#e0f2fe; color:#0369a1;">সম্পন্ন ✅</span>';
+    } else if (isOpened) {
       actionBtn = `<button class="btn-done-mark" onclick="markReviewed('${p.id}')">Done ✅ নিশ্চিত করুন</button>`;
     } else {
       actionBtn = `<button class="btn-follow" onclick="followProfile('${p.id}', '${escapeHtml(p.handle)}')">Follow করুন</button>`;
@@ -1093,7 +1366,7 @@ function renderProfiles() {
             <span>♪</span>
             <span>@${escapeHtml(p.handle)}</span>
           </a>
-          <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day)}</span>
+          <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day || 'আজকে')}</span>
         </div>
         <div class="profile-actions">
           ${actionBtn}
@@ -1173,12 +1446,51 @@ function renderStats() {
 
   const refCount = Array.isArray(currentUserData.referrals) ? currentUserData.referrals.length : 0;
   const refBalance = currentUserData.referralBalance || 0;
+  const totalBalance = currentUserData.balance !== undefined ? currentUserData.balance : refBalance;
+  const todayFollows = getTodayFollowsCount();
+  const allowedUploads = 1 + Math.floor(todayFollows / 100);
+  const progressToNext = todayFollows % 100;
+  const userFollowedCount = getUserFollowedPosts().length;
 
   if ($('refCount')) $('refCount').textContent = bn(refCount);
   if ($('refBalance')) $('refBalance').textContent = `৳${bn(refBalance)}`;
   if ($('homeRefCount')) $('homeRefCount').textContent = `মোট রেফার: ${bn(refCount)} জন`;
   if ($('homeRefBalance')) $('homeRefBalance').textContent = `৳${bn(refBalance)}`;
   if ($('heroRefBalance')) $('heroRefBalance').textContent = `৳${bn(refBalance)}`;
+
+  // Header Balance Pill Sync
+  if ($('topbarBalanceVal')) $('topbarBalanceVal').textContent = `৳${bn(totalBalance)}`;
+
+  // Upload Rule Progress Card Sync
+  if ($('todayFollowCountBadge')) $('todayFollowCountBadge').textContent = `আজকে ফলো করেছেন: ${bn(todayFollows)}টি`;
+  if ($('uploadUnlockProgressBar')) $('uploadUnlockProgressBar').style.width = `${progressToNext}%`;
+  if ($('uploadUnlockProgressText')) {
+    if (mineToday.length < allowedUploads) {
+      $('uploadUnlockProgressText').textContent = `🎉 নতুন আইডি আপলোড আনলক হয়েছে! (${bn(mineToday.length)}/${bn(allowedUploads)}টি জমা দেওয়া যাবে)`;
+    } else {
+      $('uploadUnlockProgressText').textContent = `পরবর্তী আনলক প্রগ্রেস: ${bn(progressToNext)} / ১০০ ফলো (${bn(100 - progressToNext)}টি বাকি)`;
+    }
+  }
+  if ($('uploadStatusBadge')) {
+    if (mineToday.length === 0) {
+      $('uploadStatusBadge').textContent = '🎁 আজকের ১ম আইডি: ফ্রি ও সক্রিয়';
+    } else if (mineToday.length < allowedUploads) {
+      $('uploadStatusBadge').textContent = '🔓 পরবর্তী আইডি জমা আনলক রয়েছে!';
+    } else {
+      $('uploadStatusBadge').textContent = `🔒 লকড: আরও ${bn(100 - progressToNext)}টি ফলো প্রয়োজন`;
+    }
+  }
+
+  // Account Page Luxury Balance Card Sync
+  if ($('accountTotalBalance')) $('accountTotalBalance').textContent = `৳${bn(totalBalance)}`;
+  if ($('withdrawAvailBalance')) $('withdrawAvailBalance').textContent = `৳${bn(totalBalance)}`;
+  if ($('accountRefBalance')) $('accountRefBalance').textContent = `৳${bn(refBalance)}`;
+  if ($('accountTotalRefs')) $('accountTotalRefs').textContent = `${bn(refCount)} জন`;
+  if ($('accountFollowTasksDone')) $('accountFollowTasksDone').textContent = `${bn(userFollowedCount)}টি`;
+  if ($('accountUploadEligible')) {
+    const remainingFree = Math.max(0, allowedUploads - mineToday.length);
+    $('accountUploadEligible').textContent = remainingFree > 0 ? `${bn(remainingFree)}টি আপলোড বাকি` : `১০০ ফলো প্রয়োজন`;
+  }
 
   // Referred members list
   const referredListEl = $('referredMembersList');
@@ -1235,6 +1547,90 @@ function renderStats() {
   }
 
   updateUserAvatarUI();
+}
+
+// Open Member Withdraw Modal
+function openWithdrawModal() {
+  const modal = $('withdrawModal');
+  if (modal) {
+    const totalBal = currentUserData ? (currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0)) : 0;
+    if ($('withdrawAvailBalance')) $('withdrawAvailBalance').textContent = `৳${bn(totalBal)}`;
+    modal.classList.remove('hidden');
+    try { history.pushState({ modal: 'withdraw' }, '', '#withdraw'); } catch (e) {}
+  }
+}
+
+// Close Member Withdraw Modal
+function closeWithdrawModal() {
+  const modal = $('withdrawModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+// Submit Member Withdrawal Request
+async function submitWithdrawalRequest() {
+  const amountInput = $('withdrawAmount');
+  const numberInput = $('withdrawNumber');
+  const methodInput = $('withdrawMethod');
+
+  const amount = parseFloat(amountInput.value);
+  const method = methodInput ? methodInput.value : 'bKash';
+  const number = numberInput ? numberInput.value.trim() : '';
+
+  const totalBal = currentUserData ? (currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0)) : 0;
+
+  if (isNaN(amount) || amount < 50) {
+    showToast('সর্বনিম্ন উত্তোলনের পরিমাণ ৫০ টাকা।', 'error');
+    return;
+  }
+  if (amount > totalBal) {
+    showToast(`আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই। বর্তমান ব্যালেন্স: ৳${bn(totalBal)}`, 'error');
+    return;
+  }
+  if (!number || number.length < 11) {
+    showToast('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)', 'error');
+    return;
+  }
+
+  try {
+    // 1. Record withdrawal request in Firestore
+    await db.collection('withdrawals').add({
+      uid: currentFirebaseUser.uid,
+      name: currentUserData.name || currentFirebaseUser.displayName || 'Member',
+      email: currentUserData.email || currentFirebaseUser.email,
+      amount: amount,
+      method: method,
+      number: number,
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // 2. Deduct balance
+    const newBal = Math.max(0, totalBal - amount);
+    currentUserData.balance = newBal;
+    currentUserData.referralBalance = Math.max(0, (currentUserData.referralBalance || 0) - amount);
+
+    await db.collection('users').doc(currentFirebaseUser.uid).update({
+      balance: newBal,
+      referralBalance: currentUserData.referralBalance
+    }).catch(console.warn);
+
+    closeWithdrawModal();
+    renderStats();
+    showToast(`৳${bn(amount)} উইথড্র রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে! ২৪ ঘণ্টার মধ্যে পরিশোধ করা হবে।`, 'success');
+    amountInput.value = '';
+    numberInput.value = '';
+  } catch (err) {
+    console.error('Withdraw error:', err);
+    showToast('উইথড্র রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
+// Direct Helpline WhatsApp Opener
+function openHelplineWhatsapp() {
+  const phone = window.payworkHelplineNumber || '01800000000';
+  const cleanPhone = phone.replace(/[^0-9]/g, '');
+  const url = `https://wa.me/88${cleanPhone}?text=${encodeURIComponent('আসসালামু আলাইকুম, আমি PayWork থেকে টাকা উত্তোলন (Withdraw) সম্পর্কে জানতে যোগাযোগ করছি।')}`;
+  window.open(url, '_blank');
 }
 
 // =========================================================
@@ -1628,11 +2024,12 @@ async function submitBalanceAdjust(action) {
       return;
     }
 
-    const currentBal = userDoc.data().referralBalance || 0;
+    const userData = userDoc.data();
+    const currentBal = userData.balance !== undefined ? userData.balance : (userData.referralBalance || 0);
     let newBal = action === 'add' ? (currentBal + amount) : (currentBal - amount);
     if (newBal < 0) newBal = 0;
 
-    await userRef.update({ referralBalance: newBal });
+    await userRef.update({ balance: newBal, referralBalance: newBal });
 
     showToast(`ব্যালেন্স সফলভাবে আপডেট করা হয়েছে! নতুন ব্যালেন্স: ৳${bn(newBal)}`, 'success');
     closeBalanceModal();
@@ -1640,6 +2037,7 @@ async function submitBalanceAdjust(action) {
 
     // If super admin modified their own balance, update session
     if (uid === currentFirebaseUser.uid) {
+      currentUserData.balance = newBal;
       currentUserData.referralBalance = newBal;
       renderStats();
     }

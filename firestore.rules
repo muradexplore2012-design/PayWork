@@ -51,8 +51,8 @@ service cloud.firestore {
     // 2. USERS COLLECTION (সদস্যদের প্রোফাইল ও ব্যালেন্স)
     // ==========================================
     match /users/{userId} {
-      // লগইন করা সব সদস্য পড়তে পারবে (হ্যান্ডেল ডুপ্লিকেট চেক ও রেফারেল খোঁজার জন্য)
-      allow read: if isAuthenticated();
+      // ইউজারনেম ডুপ্লিকেট চেক ও রেফারেল খোঁজার সুবিধার্থে রিড পারমিশন উন্মুক্ত
+      allow read: if true;
 
       // নতুন ইউজার নিজের অ্যাকাউন্ট ডকুমেন্ট তৈরি করতে পারবে
       allow create: if isAuthenticated() && request.auth.uid == userId;
