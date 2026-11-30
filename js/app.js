@@ -374,6 +374,16 @@ function showAuth(mode) {
   $('captchaFields').classList.toggle('hidden', mode === 'login');
   $('forgotPwRow').classList.toggle('hidden', mode === 'reg');
 
+  // Google Sign-in: ONLY shown in Login mode, completely hidden in Registration mode
+  const googleBtn = $('googleSignInBtn');
+  const authDivider = $('authDivider') || document.querySelector('.auth-divider');
+  if (googleBtn) {
+    googleBtn.classList.toggle('hidden', mode === 'reg');
+  }
+  if (authDivider) {
+    authDivider.classList.toggle('hidden', mode === 'reg');
+  }
+
   const dividerText = $('dividerText');
   if (dividerText) {
     dividerText.textContent = 'অথবা';
@@ -381,7 +391,7 @@ function showAuth(mode) {
 
   const googleBtnText = $('googleBtnText');
   if (googleBtnText) {
-    googleBtnText.textContent = mode === 'login' ? 'Continue with Google' : 'Google দিয়ে অ্যাকাউন্ট খুলুন';
+    googleBtnText.textContent = 'Continue with Google';
   }
 
   $('authTitle').textContent = mode === 'login' ? 'অ্যাকাউন্টে প্রবেশ করুন' : 'নতুন অ্যাকাউন্ট খুলুন';
@@ -1635,11 +1645,44 @@ async function submitWithdrawalRequest() {
 }
 
 // Direct Helpline WhatsApp Opener
-function openHelplineWhatsapp() {
-  const phone = window.payworkHelplineNumber || '01800000000';
+function openHelplineWhatsapp(topic = '') {
+  const phone = window.payworkHelplineNumber || '01830432661';
   const cleanPhone = phone.replace(/[^0-9]/g, '');
-  const url = `https://wa.me/88${cleanPhone}?text=${encodeURIComponent('আসসালামু আলাইকুম, আমি PayWork থেকে টাকা উত্তোলন (Withdraw) সম্পর্কে জানতে যোগাযোগ করছি।')}`;
+  let msg = 'আসসালামু আলাইকুম, আমি PayWork সাপোর্ট টিমের সাথে যোগাযোগ করতে চাই।';
+  if (topic === 'উইথড্র') {
+    msg = 'আসসালামু আলাইকুম, আমি PayWork থেকে টাকা উত্তোলন (Withdraw) সংক্রান্ত বিষয়ে সহায়তা চাই।';
+  } else if (topic === 'টাস্ক') {
+    msg = 'আসসালামু আলাইকুম, আমি PayWork কাজ বা আপলোড সংক্রান্ত বিষয়ে সহায়তা চাই।';
+  } else if (topic === 'রেফার') {
+    msg = 'আসসালামু আলাইকুম, আমি PayWork রেফারেল বোনাস সম্পর্কে জানতে চাই।';
+  }
+  const url = `https://wa.me/88${cleanPhone}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
+}
+
+// Copy Helpline Number to Clipboard
+function copyHelplineNumber() {
+  const phone = window.payworkHelplineNumber || '01830432661';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(phone).then(() => {
+      showToast('হোয়াটসঅ্যাপ নম্বর কপি হয়েছে: ' + phone, 'success');
+    }).catch(() => {
+      showToast('নম্বর: ' + phone, 'info');
+    });
+  } else {
+    showToast('নম্বর: ' + phone, 'info');
+  }
+}
+
+// Toggle FAQ Accordion Item
+function toggleFaqItem(btn) {
+  const item = btn.closest('.faq-item');
+  if (!item) return;
+  const wasOpen = item.classList.contains('active');
+  document.querySelectorAll('.faq-item').forEach(el => el.classList.remove('active'));
+  if (!wasOpen) {
+    item.classList.add('active');
+  }
 }
 
 // =========================================================
@@ -2235,7 +2278,12 @@ function applyPlatformSettings(settings) {
   if (bonusRate) bonusRate.textContent = `বোনাস: ৳${referralBonus} / রেফার`;
 
   // 6. Update WhatsApp Helpline number
-  window.payworkHelplineNumber = helpPhone;
+  window.payworkHelplineNumber = helpPhone || '01830432661';
+  if ($('helpPagePhoneDisplay')) $('helpPagePhoneDisplay').textContent = window.payworkHelplineNumber;
+  if ($('helpPageWhatsAppBtn')) {
+    const clean = window.payworkHelplineNumber.replace(/[^0-9]/g, '');
+    $('helpPageWhatsAppBtn').href = `https://wa.me/88${clean}`;
+  }
 
   // 7. Update Inputs in Settings Pane if not actively focused
   if ($('setSiteName') && document.activeElement !== $('setSiteName')) $('setSiteName').value = siteName;
