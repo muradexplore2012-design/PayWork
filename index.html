@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=7.2">
+  <link rel="stylesheet" href="css/style.css?v=7.3">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,7 +148,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
               <path fill-rule="evenodd" clip-rule="evenodd" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.63C8.75 21.41 10.38 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 6.45 17.5 2 12.04 2ZM16.57 14.41C16.32 14.29 15.1 13.69 14.87 13.6C14.65 13.52 14.48 13.48 14.32 13.72C14.15 13.97 13.68 14.52 13.54 14.68C13.4 14.85 13.25 14.87 13.01 14.75C12.76 14.62 11.97 14.37 11.03 13.53C10.3 12.87 9.8 12.06 9.66 11.82C9.52 11.57 9.64 11.44 9.77 11.31C9.88 11.2 10.02 11.02 10.14 10.88C10.26 10.74 10.3 10.63 10.38 10.47C10.47 10.3 10.42 10.16 10.36 10.04C10.3 9.91 9.8 8.68 9.59 8.18C9.39 7.69 9.18 7.76 9.03 7.75C8.89 7.74 8.72 7.74 8.56 7.74C8.39 7.74 8.12 7.8 7.89 8.05C7.66 8.3 7.02 8.9 7.02 10.12C7.02 11.34 7.91 12.52 8.03 12.68C8.16 12.85 9.78 15.34 12.26 16.41C12.85 16.66 13.31 16.82 13.67 16.93C14.26 17.12 14.8 17.09 15.22 17.03C15.7 16.96 16.69 16.43 16.9 15.85C17.11 15.27 17.11 14.78 17.05 14.68C16.98 14.57 16.82 14.52 16.57 14.41Z" fill="#25D366"/>
             </svg>
-            <span>সরাসরি WhatsApp হেল্পলাইনে উইথড্র করতে চান? (01602617335)</span>
+            <span>সরাসরি WhatsApp হেল্পলাইনে উইথড্র করতে চান? (<span id="withdrawWaNumDisplay">01602617335</span>)</span>
           </a>
         </div>
       </div>
@@ -1746,6 +1746,12 @@
                       <label for="setHelpPhone">সাপোর্ট হোয়াটসঅ্যাপ / হেল্পলাইন নম্বর</label>
                       <input id="setHelpPhone" type="text" placeholder="যেমন: 01602617335" value="01602617335">
                     </div>
+
+                    <div class="field">
+                      <label for="setWithdrawPhone">অফিসিয়াল উইথড্র নম্বর (বিকাশ / নগদ / রকেট)</label>
+                      <input id="setWithdrawPhone" type="text" placeholder="যেমন: 01602617335" value="01602617335">
+                      <span class="setting-field-hint">এই নম্বরটি টাকা উত্তোলন (Withdraw) ফর্মে এবং সরাসরি WhatsApp উইথড্র লিংকে দেখাবে।</span>
+                    </div>
                   </div>
                 </div>
 
@@ -1762,6 +1768,26 @@
                       <label for="setNoticeText">দৈনিক নোটিশ বোর্ড লেখা</label>
                       <textarea id="setNoticeText" class="setting-notice-textarea" rows="5" placeholder="সদস্যদের জন্য নোটিশ ও নির্দেশনা বিস্তারিত লিখুন...">প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।</textarea>
                       <span class="setting-field-hint">এই লেখাটি সকল সদস্যের ড্যাশবোর্ডের নোটিশ বোর্ডে সরাসরি প্রদর্শিত হবে।</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Card 4: Footer & Copyright Settings (Full width) -->
+                <div class="setting-card full-width">
+                  <div class="setting-card-title">
+                    <span class="setting-card-icon setting-icon-indigo">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+                    </span>
+                    <h4>ওয়েবসাইট ফুটার ও কপিরাইট লেখা</h4>
+                  </div>
+                  <div class="setting-card-body">
+                    <div class="field">
+                      <label for="setFooterMainText">ফুটার প্রধান লেখা (Copyright Text)</label>
+                      <input id="setFooterMainText" type="text" placeholder="যেমন: © 2026 PayWork (Work More, Earn More). All Rights Reserved." value="© 2026 PayWork (Work More, Earn More). All Rights Reserved.">
+                    </div>
+                    <div class="field">
+                      <label for="setFooterSubText">ফুটার সাব-টেক্সট (Footer Description)</label>
+                      <input id="setFooterSubText" type="text" placeholder="যেমন: Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।" value="Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।">
                     </div>
                   </div>
                 </div>
@@ -1788,8 +1814,29 @@
       <!-- Bottom Footer -->
       <footer class="main-footer">
         <div class="footer-inner">
-          <p>© 2026 <strong>PayWork</strong> (Work More, Earn More). All Rights Reserved.</p>
-          <p class="footer-sub">Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।</p>
+          <div class="footer-top-row">
+            <div class="footer-brand">
+              <img src="assets/logo.png" alt="PayWork" class="footer-brand-logo">
+              <span class="footer-brand-name">PayWork</span>
+              <span class="footer-trust-pill">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>সুরক্ষিত</span>
+              </span>
+            </div>
+            <div class="footer-links">
+              <button type="button" onclick="page('profiles')">কাজ</button>
+              <button type="button" onclick="page('others')">রেফার</button>
+              <button type="button" onclick="page('followers')">গাইড</button>
+              <button type="button" onclick="page('help')">হেল্প</button>
+              <button type="button" onclick="page('account')">একাউন্ট</button>
+            </div>
+          </div>
+          <div class="footer-bottom-row">
+            <p id="footerMainText">© 2026 PayWork (Work More, Earn More). All Rights Reserved.</p>
+            <p id="footerSubText" class="footer-sub">Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।</p>
+          </div>
         </div>
       </footer>
     </div>
@@ -2106,6 +2153,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=7.2"></script>
+  <script src="js/app.js?v=7.3"></script>
 </body>
 </html>
