@@ -35,8 +35,8 @@ try {
 const ADMIN_ROSTER = {
   SUPER_ADMINS: [
     {
-      email: "anuyari85@gmail.com",
-      uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
+      email: "islamanuyar81@gmail.com",
+      uid: "8n2cRcsE1PhrSMtyxAC8IHg7yhY2",
       role: "super_admin",
       title: "Super Admin (সুপার এডমিন)",
       badgeText: "👑 সুপার এডমিন"
@@ -50,8 +50,8 @@ const ADMIN_ROSTER = {
     }
   ],
   SUPER_ADMIN: {
-    email: "anuyari85@gmail.com",
-    uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
+    email: "islamanuyar81@gmail.com",
+    uid: "8n2cRcsE1PhrSMtyxAC8IHg7yhY2",
     role: "super_admin",
     title: "Super Admin (সুপার এডমিন)",
     badgeText: "👑 সুপার এডমিন"

@@ -18,8 +18,8 @@
 ওয়েবসাইটে রোল-বেসড অ্যাক্সেস কন্ট্রোল (RBAC) সংযুক্ত করা হয়েছে:
 
 ### ১. Super Admin (প্রধান নিয়ন্ত্রক):
-- **Email**: `anuyari85@gmail.com`
-- **UID**: `kDqOyNBoCITGIyMpAqpd0Tqh7Uc2`
+- **Email**: `islamanuyar81@gmail.com`
+- **UID**: `8n2cRcsE1PhrSMtyxAC8IHg7yhY2`
 - **ক্ষমতা**: 
   - সম্পূর্ণ এডমিন কন্ট্রোল প্যানেল
   - সকল ব্যবহারকারীর তথ্য ও তালিকা দেখা

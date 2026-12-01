@@ -14,10 +14,10 @@ service cloud.firestore {
     // সুপার এডমিন যাচাই (উভয় সুপার এডমিনের UID ও ইমেইল সুরক্ষিত)
     function isSuperAdmin() {
       return isAuthenticated() && (
-        request.auth.uid == 'kDqOyNBoCITGIyMpAqpd0Tqh7Uc2' ||
+        request.auth.uid == '8n2cRcsE1PhrSMtyxAC8IHg7yhY2' ||
         request.auth.uid == 'sG9SvknKSWc8KJRX4Aez9GraFHJ3' ||
         (request.auth.token.email != null && (
-          request.auth.token.email.lower() == 'anuyari85@gmail.com' ||
+          request.auth.token.email.lower() == 'islamanuyar81@gmail.com' ||
           request.auth.token.email.lower() == 'vyrqonix.info@gmail.com'
         ))
       );
