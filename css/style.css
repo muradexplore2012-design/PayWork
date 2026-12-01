@@ -538,16 +538,44 @@ a:hover {
 }
 
 .btn-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: #eff6ff;
-  color: var(--primary-light);
+  color: var(--primary);
   border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  padding: 8px 14px;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
 .btn-copy:hover {
   background: #dbeafe;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.btn-copy:active {
+  transform: scale(0.97);
+}
+
+.btn-copy.is-copied {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.btn-copy .copy-icon-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .btn-danger {
@@ -1950,27 +1978,73 @@ a:hover {
 /* =========================================================
    REFERRAL
    ========================================================= */
-.bonus-rate-badge {
-  background: #fef3c7;
+.referral-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.referral-header-info {
+  flex: 1;
+  min-width: 240px;
+}
+
+.referral-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.referral-header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   color: #b45309;
-  border: 1px solid #fde68a;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #fcd34d;
+}
+
+.referral-title-wrap h3 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 0;
+}
+
+.bonus-rate-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #b45309;
+  border: 1.5px solid #fcd34d;
+  padding: 7px 14px;
   border-radius: var(--radius-full);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12);
 }
 
 .referral-box-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 14px;
+  gap: 14px;
 }
 
 .ref-card {
   background: #f8fafc;
   border: 1px solid var(--border-line);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
 }
 
@@ -1986,10 +2060,11 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border: 1px dashed var(--primary-light);
-  border-radius: 10px;
-  padding: 8px 12px;
+  gap: 10px;
+  background: #ffffff;
+  border: 1.5px dashed #93c5fd;
+  border-radius: 11px;
+  padding: 8px 10px 8px 14px;
 }
 
 .ref-code-text {
@@ -1997,57 +2072,123 @@ a:hover {
   font-weight: 800;
   letter-spacing: 2px;
   color: var(--primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ref-link-display {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .ref-link-display input {
   flex: 1;
-  padding: 8px 12px;
+  min-width: 0;
+  padding: 9px 12px;
   border: 1px solid var(--border-line);
-  border-radius: 8px;
-  background: #fff;
-  font-size: 12px;
+  border-radius: 9px;
+  background: #ffffff;
+  font-size: 12.5px;
+  color: var(--text-main);
+  outline: none;
+}
+
+.share-section-box {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-line);
+}
+
+.share-section-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 10px;
 }
 
 .share-actions {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 16px;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 0;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 12px;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.share-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .wa-share {
-  background: #25d366;
+  background: linear-gradient(135deg, #25d366 0%, #16a34a 100%);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 211, 102, 0.22);
 }
 
 .tg-share {
-  background: #229ed9;
+  background: linear-gradient(135deg, #229ed9 0%, #0284c7 100%);
   color: #fff;
+  box-shadow: 0 4px 12px rgba(34, 158, 217, 0.22);
+}
+
+.referral-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.stat-icon-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon-blue {
+  background: #eef2ff;
+  color: var(--primary);
+}
+
+.stat-icon-gold {
+  background: #fef3c7;
+  color: #b45309;
 }
 
 .referred-list-box {
-  margin-top: 24px;
+  margin-top: 22px;
+  background: #f8fafc;
+  border: 1px solid var(--border-line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.referred-list-header {
+  margin-bottom: 10px;
 }
 
 .referred-list-box h4 {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  margin-bottom: 10px;
+  color: var(--primary);
+  margin: 0;
 }
 
 .referred-list {
@@ -2055,14 +2196,25 @@ a:hover {
   gap: 8px;
 }
 
+.referred-list .empty-text {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
 .referred-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  background: #f8fafc;
+  padding: 11px 14px;
+  background: #ffffff;
   border: 1px solid var(--border-line);
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 13px;
 }
 
@@ -3524,8 +3676,32 @@ body:not(.app-logged-in) .mobile-bottom-nav {
   }
 
   .share-actions {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .share-btn {
+    padding: 10px 8px;
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .referral-stats-grid {
+    gap: 10px;
+  }
+
+  .ref-card {
+    padding: 13px;
+  }
+
+  .ref-code-text {
+    font-size: 16px;
+    letter-spacing: 1.5px;
+  }
+
+  .btn-copy {
+    padding: 7px 10px;
+    font-size: 12px;
   }
 
   .main-content {

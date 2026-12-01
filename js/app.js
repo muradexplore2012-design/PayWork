@@ -1908,12 +1908,28 @@ function render() {
   renderProfiles();
 }
 
+const COPY_ICON_SVG = `<svg class="copy-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const CHECK_ICON_SVG = `<svg class="copy-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+function flashCopyButton(btnId, originalLabel) {
+  const btn = $(btnId);
+  if (!btn) return;
+  btn.classList.add('is-copied');
+  btn.innerHTML = `${CHECK_ICON_SVG}<span>কপি হয়েছে</span>`;
+  clearTimeout(btn._copyTimer);
+  btn._copyTimer = setTimeout(() => {
+    btn.classList.remove('is-copied');
+    btn.innerHTML = `${COPY_ICON_SVG}<span>${originalLabel}</span>`;
+  }, 1800);
+}
+
 // Referral copy actions
 function copyReferral() {
   const code = $('myReferralCode').textContent.trim();
   if (code && code !== 'PW------') {
     navigator.clipboard.writeText(code).then(() => {
-      $('refMessage').textContent = '✅ রেফারেল কোড ক্লিপবোর্ডে কপি হয়েছে!';
+      if ($('refMessage')) $('refMessage').textContent = '✅ রেফারেল কোড ক্লিপবোর্ডে কপি হয়েছে!';
+      flashCopyButton('copyCodeBtn', 'কোড কপি');
       showToast('রেফারেল কোড কপি হয়েছে!', 'success');
     }).catch(() => {
       showToast('কোডটি হাতে কপি করুন: ' + code, 'info');
@@ -1926,7 +1942,8 @@ function copyReferralLink() {
   if (!link || link.includes('প্রস্তুত হচ্ছে')) return;
 
   navigator.clipboard.writeText(link).then(() => {
-    $('refMessage').textContent = '✅ রেফারেল লিংক কপি হয়েছে! বন্ধুদের কাছে পাঠান।';
+    if ($('refMessage')) $('refMessage').textContent = '✅ রেফারেল লিংক কপি হয়েছে! বন্ধুদের কাছে পাঠান।';
+    flashCopyButton('copyLinkBtn', 'লিংক কপি');
     showToast('রেফারেল লিংক কপি হয়েছে!', 'success');
   }).catch(() => {
     showToast('লিংকটি সিলেক্ট করে কপি করুন: ' + link, 'info');
@@ -2331,7 +2348,14 @@ function applyPlatformSettings(settings) {
 
   // 5. Update Referral Bonus Displays
   const bonusRate = $('refBonusRateBadge');
-  if (bonusRate) bonusRate.textContent = `বোনাস: ৳${referralBonus} / রেফার`;
+  if (bonusRate) {
+    const bonusSpan = bonusRate.querySelector('span');
+    if (bonusSpan) {
+      bonusSpan.textContent = `বোনাস: ৳${referralBonus} / রেফার`;
+    } else {
+      bonusRate.textContent = `বোনাস: ৳${referralBonus} / রেফার`;
+    }
+  }
 
   // 6. Update WhatsApp Helpline number
   window.payworkHelplineNumber = helpPhone || '01830432661';
