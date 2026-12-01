@@ -1460,8 +1460,8 @@ function renderStats() {
     } else {
       myUploadListEl.innerHTML = mineToday.map(p => `
         <div class="my-upload-item">
-          <span>@${escapeHtml(p.handle)}</span>
-          <span>${p.reviewed ? '<b style="color:var(--success)">✅ সম্পন্ন</b>' : '<span style="color:var(--text-muted)">পেন্ডিং</span>'}</span>
+          <span class="my-upload-handle">@${escapeHtml(p.handle)}</span>
+          <span>${p.reviewed ? '<span class="upload-status-done">✓ সম্পন্ন</span>' : '<span class="upload-status-pending">পেন্ডিং</span>'}</span>
         </div>
       `).join('');
     }
@@ -1505,18 +1505,18 @@ function renderStats() {
   if ($('uploadUnlockProgressBar')) $('uploadUnlockProgressBar').style.width = `${progressToNext}%`;
   if ($('uploadUnlockProgressText')) {
     if (mineToday.length < allowedUploads) {
-      $('uploadUnlockProgressText').textContent = `🎉 নতুন আইডি আপলোড আনলক হয়েছে! (${bn(mineToday.length)}/${bn(allowedUploads)}টি জমা দেওয়া যাবে)`;
+      $('uploadUnlockProgressText').textContent = `নতুন আইডি আপলোড আনলক হয়েছে (${bn(mineToday.length)}/${bn(allowedUploads)}টি জমা দেওয়া যাবে)`;
     } else {
       $('uploadUnlockProgressText').textContent = `পরবর্তী আনলক প্রগ্রেস: ${bn(progressToNext)} / ১০০ ফলো (${bn(100 - progressToNext)}টি বাকি)`;
     }
   }
   if ($('uploadStatusBadge')) {
     if (mineToday.length === 0) {
-      $('uploadStatusBadge').textContent = '🎁 আজকের ১ম আইডি: ফ্রি ও সক্রিয়';
+      $('uploadStatusBadge').textContent = 'আজকের ১ম আইডি: ফ্রি ও সক্রিয়';
     } else if (mineToday.length < allowedUploads) {
-      $('uploadStatusBadge').textContent = '🔓 পরবর্তী আইডি জমা আনলক রয়েছে!';
+      $('uploadStatusBadge').textContent = 'পরবর্তী আইডি জমা আনলক রয়েছে';
     } else {
-      $('uploadStatusBadge').textContent = `🔒 লকড: আরও ${bn(100 - progressToNext)}টি ফলো প্রয়োজন`;
+      $('uploadStatusBadge').textContent = `লকড: আরও ${bn(100 - progressToNext)}টি ফলো প্রয়োজন`;
     }
   }
 
@@ -1661,7 +1661,7 @@ async function submitWithdrawalRequest() {
     showToast(`আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই। বর্তমান ব্যালেন্স: ৳${bn(totalBal)}`, 'error');
     return;
   }
-  if (!number || number.length < 11) {
+  if (!/^01[3-9]\d{8}$/.test(number)) {
     showToast('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01XXXXXXXXX)', 'error');
     return;
   }
@@ -1700,9 +1700,26 @@ async function submitWithdrawalRequest() {
   }
 }
 
+// Copy Official Payment & Helpline Number in Withdraw Modal
+function copyWithdrawOfficialNumber() {
+  const num = '01602617335';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(num).then(() => {
+      showToast('নম্বর কপি হয়েছে (বিকাশ/নগদ/রকেট): ' + num, 'success');
+    }).catch(() => {
+      showToast('অফিসিয়াল নম্বর: ' + num, 'info');
+    });
+  } else {
+    showToast('অফিসিয়াল নম্বর: ' + num, 'info');
+  }
+}
+
 // Direct Helpline WhatsApp Opener
 function openHelplineWhatsapp(topic = '') {
-  const phone = window.payworkHelplineNumber || '01830432661';
+  const rawPhone = window.payworkHelplineNumber;
+  const phone = (topic === 'উইথড্র' || !rawPhone || rawPhone === '01800000000' || rawPhone === '01830432661')
+    ? '01602617335'
+    : rawPhone;
   const cleanPhone = phone.replace(/[^0-9]/g, '');
   let msg = 'আসসালামু আলাইকুম, আমি PayWork সাপোর্ট টিমের সাথে যোগাযোগ করতে চাই।';
   if (topic === 'উইথড্র') {
@@ -1718,7 +1735,10 @@ function openHelplineWhatsapp(topic = '') {
 
 // Copy Helpline Number to Clipboard
 function copyHelplineNumber() {
-  const phone = window.payworkHelplineNumber || '01830432661';
+  const rawPhone = window.payworkHelplineNumber;
+  const phone = (!rawPhone || rawPhone === '01800000000' || rawPhone === '01830432661')
+    ? '01602617335'
+    : rawPhone;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(phone).then(() => {
       showToast('হোয়াটসঅ্যাপ নম্বর কপি হয়েছে: ' + phone, 'success');
@@ -2182,7 +2202,7 @@ const defaultPlatformSettings = {
   logo: 'assets/logo.png',
   dailyLimit: 10,
   referralBonus: 5,
-  helpPhone: '01800000000',
+  helpPhone: '01602617335',
   noticeText: "প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।"
 };
 
@@ -2257,7 +2277,7 @@ async function savePlatformSettings() {
     const siteTagline = $('setSiteTagline').value.trim() || 'WORK MORE, EARN MORE';
     const dailyLimit = parseInt($('setDailyLimit').value, 10) || 10;
     const referralBonus = parseFloat($('setReferralBonus').value) || 5;
-    const helpPhone = $('setHelpPhone').value.trim() || '01800000000';
+    const helpPhone = $('setHelpPhone').value.trim() || '01602617335';
     const noticeText = $('setNoticeText').value.trim() || '';
     const logo = currentStagedLogo || currentPlatformSettings.logo || defaultPlatformSettings.logo;
 
@@ -2320,7 +2340,8 @@ function applyPlatformSettings(settings) {
   const notice = currentPlatformSettings.noticeText;
   const referralBonus = currentPlatformSettings.referralBonus !== undefined ? currentPlatformSettings.referralBonus : 5;
   const dailyLimit = currentPlatformSettings.dailyLimit !== undefined ? currentPlatformSettings.dailyLimit : 10;
-  const helpPhone = currentPlatformSettings.helpPhone || '01800000000';
+  const rawHelpPhone = currentPlatformSettings.helpPhone;
+  const helpPhone = (!rawHelpPhone || rawHelpPhone === '01800000000' || rawHelpPhone === '01830432661') ? '01602617335' : rawHelpPhone;
 
   // 1. Update Site Titles everywhere
   document.querySelectorAll('.brand-title, .mobile-brand-title, .drawer-app-name').forEach(el => {
@@ -2358,7 +2379,7 @@ function applyPlatformSettings(settings) {
   }
 
   // 6. Update WhatsApp Helpline number
-  window.payworkHelplineNumber = helpPhone || '01830432661';
+  window.payworkHelplineNumber = helpPhone || '01602617335';
   if ($('helpPagePhoneDisplay')) $('helpPagePhoneDisplay').textContent = window.payworkHelplineNumber;
   if ($('helpPageWhatsAppBtn')) {
     const clean = window.payworkHelplineNumber.replace(/[^0-9]/g, '');

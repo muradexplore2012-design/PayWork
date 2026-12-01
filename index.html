@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=5.3">
+  <link rel="stylesheet" href="css/style.css?v=5.4">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -610,19 +610,31 @@
 
         <!-- PAGE: UPLOAD -->
         <div id="uploadPage" class="page-pane hidden">
-          <div class="card-panel">
-            <div class="panel-header">
-              <div>
-                <h3>TikTok Username Upload</h3>
+          <div class="card-panel upload-page-card">
+            <div class="upload-page-header">
+              <div class="upload-header-info">
+                <div class="upload-title-wrap">
+                  <span class="upload-header-icon">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                    </svg>
+                  </span>
+                  <h3>TikTok Username Upload</h3>
+                </div>
                 <p class="panel-desc">প্রতি সদস্য প্রতিদিন ১টি ফ্রি আইডি এবং প্রতি ১০০টি ফলো সম্পন্ন করে পরবর্তী আইডি জমা দিতে পারবেন।</p>
               </div>
-              <div class="limit-chip">আজকের জমা: <b id="remainCount">০</b> টি</div>
+              <div class="limit-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/>
+                </svg>
+                <span>আজকের জমা বাকি: <b id="remainCount">০</b> টি</span>
+              </div>
             </div>
 
             <!-- DYNAMIC UPLOAD UNLOCK STATUS CARD -->
             <div class="upload-rule-card" id="uploadRuleCard">
               <div class="rule-card-header">
-                <div class="rule-card-badge" id="uploadStatusBadge">🎁 আজকের ১ম আইডি: ফ্রি</div>
+                <div class="rule-card-badge" id="uploadStatusBadge">আজকের ১ম আইডি: ফ্রি ও সক্রিয়</div>
                 <span class="rule-card-stat" id="todayFollowCountBadge">আজকে ফলো করেছেন: ০টি</span>
               </div>
               <p class="rule-card-text" id="uploadRuleNotice">প্রতিদিন প্রথম ১টি আইডি ফ্রি জমা দিতে পারবেন। এর পরবর্তী প্রতিটি আইডি জমা দিতে ১০০টি ফলো কাজ সম্পন্ন করতে হবে।</p>
@@ -631,22 +643,34 @@
               </div>
               <div class="unlock-progress-label">
                 <span id="uploadUnlockProgressText">পরবর্তী আনলক প্রগ্রেস: ০ / ১০০ ফলো</span>
-                <button class="btn-goto-tasks" onclick="page('profiles')">ফলো কাজ করতে যান 👉</button>
+                <button type="button" class="btn-goto-tasks" onclick="page('profiles')">
+                  <span>ফলো কাজ করতে যান</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </button>
               </div>
             </div>
 
-            <div class="upload-form">
+            <div class="upload-form-card">
               <label for="newHandle" class="form-label">TikTok Username লিখুন</label>
               <div class="input-with-icon-button">
                 <span class="input-prefix">@</span>
                 <input id="newHandle" type="text" placeholder="username" class="has-prefix">
-                <button class="btn-primary" id="uploadSubmitBtn" onclick="addHandle()">জমা দিন</button>
+                <button type="button" class="btn-primary upload-submit-btn" id="uploadSubmitBtn" onclick="addHandle()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                  </svg>
+                  <span>জমা দিন</span>
+                </button>
               </div>
               <p class="form-help-text" id="uploadMsg">সঠিক ইউজারনেম লিখুন (যেমন: @user123)</p>
             </div>
 
             <div class="my-uploads-section">
-              <h4>আজকে আপনার জমা দেওয়া তালিকা</h4>
+              <div class="my-uploads-header">
+                <h4>আজকে আপনার জমা দেওয়া তালিকা</h4>
+              </div>
               <div class="my-upload-list" id="myUploadList">
                 <p class="empty-text">আজকে এখনো কোনো ইউজারনেম জমা দেননি।</p>
               </div>
@@ -920,7 +944,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
                         </svg>
-                        <span id="helpPagePhoneDisplay">01830432661</span>
+                        <span id="helpPagePhoneDisplay">01602617335</span>
                         <span class="copy-btn-hint">
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -933,7 +957,7 @@
                   </div>
                 </div>
                 <div class="channel-hero-action">
-                  <a class="btn-whatsapp-hero" href="https://wa.me/8801830432661" target="_blank" rel="noopener noreferrer" id="helpPageWhatsAppBtn">
+                  <a class="btn-whatsapp-hero" href="https://wa.me/8801602617335" target="_blank" rel="noopener noreferrer" id="helpPageWhatsAppBtn">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                       <path fill-rule="evenodd" clip-rule="evenodd" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.63C8.75 21.41 10.38 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 6.45 17.5 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.68 12.04 3.68C16.58 3.68 20.27 7.37 20.27 11.91C20.27 16.45 16.58 20.15 12.04 20.15ZM16.57 14.41C16.32 14.29 15.1 13.69 14.87 13.6C14.65 13.52 14.48 13.48 14.32 13.72C14.15 13.97 13.68 14.52 13.54 14.68C13.4 14.85 13.25 14.87 13.01 14.75C12.76 14.62 11.97 14.37 11.03 13.53C10.3 12.87 9.8 12.06 9.66 11.82C9.52 11.57 9.64 11.44 9.77 11.31C9.88 11.2 10.02 11.02 10.14 10.88C10.26 10.74 10.3 10.63 10.38 10.47C10.47 10.3 10.42 10.16 10.36 10.04C10.3 9.91 9.8 8.68 9.59 8.18C9.39 7.69 9.18 7.76 9.03 7.75C8.89 7.74 8.72 7.74 8.56 7.74C8.39 7.74 8.12 7.8 7.89 8.05C7.66 8.3 7.02 8.9 7.02 10.12C7.02 11.34 7.91 12.52 8.03 12.68C8.16 12.85 9.78 15.34 12.26 16.41C12.85 16.66 13.31 16.82 13.67 16.93C14.26 17.12 14.8 17.09 15.22 17.03C15.7 16.96 16.69 16.43 16.9 15.85C17.11 15.27 17.11 14.78 17.05 14.68C16.98 14.57 16.82 14.52 16.57 14.41Z" fill="#ffffff"/>
                     </svg>
@@ -947,7 +971,7 @@
                 <div class="help-quick-card" onclick="openHelplineWhatsapp('উইথড্র')">
                   <div class="help-card-icon-wrap help-icon-amber">💰</div>
                   <h5 class="help-quick-title">উইথড্র ও পেমেন্ট সহায়তা</h5>
-                  <p class="help-quick-desc">বিকাশ বা নগদ উত্তোলনে কোনো সমস্যা হলে বা পেমেন্ট স্ট্যাটাস জানতে যোগাযোগ করুন।</p>
+                  <p class="help-quick-desc">বিকাশ, নগদ বা রকেট উত্তোলনে কোনো সমস্যা হলে বা পেমেন্ট স্ট্যাটাস জানতে যোগাযোগ করুন।</p>
                   <span class="help-quick-action-link">সহায়তা নিন &rarr;</span>
                 </div>
                 <div class="help-quick-card" onclick="page('followers')">
@@ -1258,7 +1282,7 @@
 
                     <div class="field">
                       <label for="setHelpPhone">সাপোর্ট হোয়াটসঅ্যাপ / হেল্পলাইন নম্বর</label>
-                      <input id="setHelpPhone" type="text" placeholder="যেমন: 018XXXXXXXX" value="01800000000">
+                      <input id="setHelpPhone" type="text" placeholder="যেমন: 01602617335" value="01602617335">
                     </div>
                   </div>
                 </div>
@@ -1501,6 +1525,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=5.2"></script>
+  <script src="js/app.js?v=5.4"></script>
 </body>
 </html>
