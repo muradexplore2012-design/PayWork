@@ -4628,12 +4628,12 @@ body:not(.app-logged-in) .mobile-bottom-nav {
    MY ACCOUNT LUXURY BALANCE CARD
    ========================================================= */
 .account-balance-card {
-  background: linear-gradient(135deg, #0b2d6b 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #061c47 0%, #0d3b8e 50%, #1d4ed8 100%);
   border-radius: 18px;
   padding: 22px;
   color: #ffffff;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 24px rgba(11, 45, 107, 0.18);
+  margin-bottom: 20px;
+  box-shadow: 0 12px 28px -6px rgba(7, 30, 74, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
   position: relative;
   overflow: hidden;
 }
@@ -4641,13 +4641,22 @@ body:not(.app-logged-in) .mobile-bottom-nav {
 .account-balance-card::after {
   content: '';
   position: absolute;
-  top: -40px;
-  right: -40px;
-  width: 140px;
-  height: 140px;
+  top: -50px;
+  right: -30px;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, rgba(56, 189, 248, 0.08) 55%, transparent 75%);
   pointer-events: none;
+}
+
+.balance-card-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.85) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
 }
 
 .balance-card-top {
@@ -4655,60 +4664,80 @@ body:not(.app-logged-in) .mobile-bottom-nav {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
   margin-bottom: 18px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  position: relative;
+  z-index: 2;
+}
+
+.balance-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.balance-label-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .balance-card-label {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  display: block;
+  color: #cbd5e1;
+  letter-spacing: 0.3px;
 }
 
 .balance-card-val-row {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin-top: 4px;
   flex-wrap: wrap;
 }
 
 .balance-main-num {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
   color: #fbbf24;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   line-height: 1;
+  letter-spacing: -0.5px;
 }
 
 .balance-status-chip {
-  background: rgba(16, 185, 129, 0.25);
-  border: 1px solid rgba(16, 185, 129, 0.5);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.4);
   color: #34d399;
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 2.5px 9px;
   border-radius: 9999px;
 }
 
 .btn-withdraw-action {
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #ffffff;
-  border: none;
-  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 11px 20px;
   border-radius: 12px;
   font-weight: 700;
   font-size: 13.5px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 8px;
   box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
@@ -4722,27 +4751,47 @@ body:not(.app-logged-in) .mobile-bottom-nav {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
+  position: relative;
+  z-index: 2;
 }
 
 .balance-sub-item {
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 11px 12px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.balance-sub-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .balance-sub-item .sub-label {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.75);
-  display: block;
-  margin-bottom: 3px;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.balance-sub-item .sub-label svg {
+  color: #93c5fd;
+  flex-shrink: 0;
 }
 
 .balance-sub-item .sub-val {
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: #ffffff;
+  display: block;
 }
 
 /* =========================================================
@@ -5101,10 +5150,41 @@ body:not(.app-logged-in) .mobile-bottom-nav {
 
 /* Responsive adjustments */
 @media (max-width: 860px) {
+  .account-balance-card {
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  .balance-card-top {
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+  }
+
+  .balance-label-row {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .balance-main-num {
+    font-size: 30px;
+  }
+
+  .btn-withdraw-action {
+    width: 100%;
+    padding: 11px 16px;
+  }
+
   .balance-sub-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
   }
-  
+
+  .balance-sub-item {
+    padding: 10px 11px;
+  }
+
   .user-balance-pill {
     padding: 5px 10px;
     font-size: 12.5px;

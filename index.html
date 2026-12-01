@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=6.1">
+  <link rel="stylesheet" href="css/style.css?v=6.2">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -801,16 +801,22 @@
 
             <!-- DEDICATED LUXURY BALANCE CARD -->
             <div class="account-balance-card">
+              <div class="balance-card-mesh"></div>
               <div class="balance-card-top">
                 <div class="balance-card-info">
-                  <span class="balance-card-label">বর্তমান মোট ব্যালেন্স</span>
+                  <div class="balance-label-row">
+                    <span class="balance-card-label">বর্তমান মোট ব্যালেন্স</span>
+                    <span class="balance-status-chip">
+                      <span class="live-dot"></span>
+                      <span>সক্রিয় ওয়ালেট</span>
+                    </span>
+                  </div>
                   <div class="balance-card-val-row">
                     <strong class="balance-main-num" id="accountTotalBalance">৳০</strong>
-                    <span class="balance-status-chip">সক্রিয় ওয়ালেট</span>
                   </div>
                 </div>
-                <button class="btn-withdraw-action" onclick="openWithdrawModal()">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <button type="button" class="btn-withdraw-action" onclick="openWithdrawModal()">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
                   </svg>
                   <span>টাকা উত্তোলন (Withdraw)</span>
@@ -818,19 +824,39 @@
               </div>
               <div class="balance-sub-grid">
                 <div class="balance-sub-item">
-                  <span class="sub-label">🎁 রেফারেল আয়</span>
+                  <span class="sub-label">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+                    </svg>
+                    <span>রেফারেল আয়</span>
+                  </span>
                   <strong class="sub-val" id="accountRefBalance">৳০</strong>
                 </div>
                 <div class="balance-sub-item">
-                  <span class="sub-label">👥 মোট সফল রেফার</span>
+                  <span class="sub-label">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span>মোট সফল রেফার</span>
+                  </span>
                   <strong class="sub-val" id="accountTotalRefs">০ জন</strong>
                 </div>
                 <div class="balance-sub-item">
-                  <span class="sub-label">🎯 সম্পন্ন ফলো কাজ</span>
+                  <span class="sub-label">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>সম্পন্ন ফলো কাজ</span>
+                  </span>
                   <strong class="sub-val" id="accountFollowTasksDone">০টি</strong>
                 </div>
                 <div class="balance-sub-item">
-                  <span class="sub-label">⚡ দৈনিক আপলোড স্ট্যাটাস</span>
+                  <span class="sub-label">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                    <span>দৈনিক আপলোড স্ট্যাটাস</span>
+                  </span>
                   <strong class="sub-val" id="accountUploadEligible">১টি ফ্রি বাকি</strong>
                 </div>
               </div>
@@ -1583,6 +1609,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=6.1"></script>
+  <script src="js/app.js?v=6.2"></script>
 </body>
 </html>
