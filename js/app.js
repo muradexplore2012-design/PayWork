@@ -1772,7 +1772,7 @@ function selectWithdrawMethod(method, btn) {
 
 // Copy Official Payment & Helpline Number in Withdraw Modal
 function copyWithdrawOfficialNumber() {
-  const num = '01602617335';
+  const num = window.payworkWithdrawPhone || (currentPlatformSettings && currentPlatformSettings.withdrawPhone) || '01602617335';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(num).then(() => {
       flashCopyButton('withdrawCopyBtn', 'কপি');
@@ -1787,8 +1787,10 @@ function copyWithdrawOfficialNumber() {
 
 // Direct Helpline WhatsApp Opener
 function openHelplineWhatsapp(topic = '') {
-  const rawPhone = window.payworkHelplineNumber;
-  const phone = (topic === 'উইথড্র' || !rawPhone || rawPhone === '01800000000' || rawPhone === '01830432661')
+  const rawPhone = topic === 'উইথড্র'
+    ? (window.payworkWithdrawPhone || window.payworkHelplineNumber)
+    : window.payworkHelplineNumber;
+  const phone = (!rawPhone || rawPhone === '01800000000' || rawPhone === '01830432661')
     ? '01602617335'
     : rawPhone;
   const cleanPhone = phone.replace(/[^0-9]/g, '');
@@ -2584,7 +2586,10 @@ const defaultPlatformSettings = {
   dailyLimit: 10,
   referralBonus: 5,
   helpPhone: '01602617335',
-  noticeText: "প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।"
+  withdrawPhone: '01602617335',
+  noticeText: "প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।",
+  footerMainText: '© 2026 PayWork (Work More, Earn More). All Rights Reserved.',
+  footerSubText: 'Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।'
 };
 
 let currentPlatformSettings = { ...defaultPlatformSettings };
@@ -2659,7 +2664,10 @@ async function savePlatformSettings() {
     const dailyLimit = parseInt($('setDailyLimit').value, 10) || 10;
     const referralBonus = parseFloat($('setReferralBonus').value) || 5;
     const helpPhone = $('setHelpPhone').value.trim() || '01602617335';
+    const withdrawPhone = ($('setWithdrawPhone') ? $('setWithdrawPhone').value.trim() : '') || helpPhone || '01602617335';
     const noticeText = $('setNoticeText').value.trim() || '';
+    const footerMainText = ($('setFooterMainText') ? $('setFooterMainText').value.trim() : '') || defaultPlatformSettings.footerMainText;
+    const footerSubText = ($('setFooterSubText') ? $('setFooterSubText').value.trim() : '') || defaultPlatformSettings.footerSubText;
     const logo = currentStagedLogo || currentPlatformSettings.logo || defaultPlatformSettings.logo;
 
     const payload = {
@@ -2668,7 +2676,10 @@ async function savePlatformSettings() {
       dailyLimit,
       referralBonus,
       helpPhone,
+      withdrawPhone,
       noticeText,
+      footerMainText,
+      footerSubText,
       logo,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedBy: currentFirebaseUser ? currentFirebaseUser.email : 'super_admin'
@@ -2723,6 +2734,10 @@ function applyPlatformSettings(settings) {
   const dailyLimit = currentPlatformSettings.dailyLimit !== undefined ? currentPlatformSettings.dailyLimit : 10;
   const rawHelpPhone = currentPlatformSettings.helpPhone;
   const helpPhone = (!rawHelpPhone || rawHelpPhone === '01800000000' || rawHelpPhone === '01830432661') ? '01602617335' : rawHelpPhone;
+  const rawWithdrawPhone = currentPlatformSettings.withdrawPhone;
+  const withdrawPhone = (!rawWithdrawPhone || rawWithdrawPhone === '01800000000' || rawWithdrawPhone === '01830432661') ? helpPhone : rawWithdrawPhone;
+  const footerMainText = currentPlatformSettings.footerMainText || defaultPlatformSettings.footerMainText;
+  const footerSubText = currentPlatformSettings.footerSubText || defaultPlatformSettings.footerSubText;
 
   // 1. Update Site Titles everywhere
   document.querySelectorAll('.brand-title, .mobile-brand-title, .drawer-app-name').forEach(el => {
@@ -2760,21 +2775,31 @@ function applyPlatformSettings(settings) {
     }
   }
 
-  // 6. Update WhatsApp Helpline number
+  // 6. Update WhatsApp Helpline & Withdraw Official Numbers
   window.payworkHelplineNumber = helpPhone || '01602617335';
+  window.payworkWithdrawPhone = withdrawPhone || '01602617335';
   if ($('helpPagePhoneDisplay')) $('helpPagePhoneDisplay').textContent = window.payworkHelplineNumber;
   if ($('helpPageWhatsAppBtn')) {
     const clean = window.payworkHelplineNumber.replace(/[^0-9]/g, '');
     $('helpPageWhatsAppBtn').href = `https://wa.me/88${clean}`;
   }
+  if ($('withdrawOfficialNum')) $('withdrawOfficialNum').textContent = window.payworkWithdrawPhone;
+  if ($('withdrawWaNumDisplay')) $('withdrawWaNumDisplay').textContent = window.payworkWithdrawPhone;
 
-  // 7. Update Inputs in Settings Pane if not actively focused
+  // 7. Update Footer Texts
+  if ($('footerMainText')) $('footerMainText').textContent = footerMainText;
+  if ($('footerSubText')) $('footerSubText').textContent = footerSubText;
+
+  // 8. Update Inputs in Settings Pane if not actively focused
   if ($('setSiteName') && document.activeElement !== $('setSiteName')) $('setSiteName').value = siteName;
   if ($('setSiteTagline') && document.activeElement !== $('setSiteTagline')) $('setSiteTagline').value = siteTagline;
   if ($('setDailyLimit') && document.activeElement !== $('setDailyLimit')) $('setDailyLimit').value = dailyLimit;
   if ($('setReferralBonus') && document.activeElement !== $('setReferralBonus')) $('setReferralBonus').value = referralBonus;
   if ($('setHelpPhone') && document.activeElement !== $('setHelpPhone')) $('setHelpPhone').value = helpPhone;
+  if ($('setWithdrawPhone') && document.activeElement !== $('setWithdrawPhone')) $('setWithdrawPhone').value = withdrawPhone;
   if ($('setNoticeText') && document.activeElement !== $('setNoticeText')) $('setNoticeText').value = notice || '';
+  if ($('setFooterMainText') && document.activeElement !== $('setFooterMainText')) $('setFooterMainText').value = footerMainText;
+  if ($('setFooterSubText') && document.activeElement !== $('setFooterSubText')) $('setFooterSubText').value = footerSubText;
 }
 
 function listenToPlatformSettings() {
