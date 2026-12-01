@@ -23,11 +23,15 @@ service cloud.firestore {
       );
     }
 
-    // ম্যানেজার এডমিন যাচাই
+    // ম্যানেজার এডমিন যাচাই (উভয় ম্যানেজার এডমিনের UID ও ইমেইল সুরক্ষিত)
     function isManagerAdmin() {
       return isAuthenticated() && (
         request.auth.uid == 'kDqOyNBoCITGIyMpAqpd0Tqh7Uc2' ||
-        (request.auth.token.email != null && request.auth.token.email.lower() == 'anuyari85@gmail.com')
+        request.auth.uid == '3Zuj1dYzQaS9TENwuqE7DUhQxY53' ||
+        (request.auth.token.email != null && (
+          request.auth.token.email.lower() == 'anuyari85@gmail.com' ||
+          request.auth.token.email.lower() == 'muradexplore2012@gmail.com'
+        ))
       );
     }
 

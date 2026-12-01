@@ -56,6 +56,22 @@ const ADMIN_ROSTER = {
     title: "Super Admin (সুপার এডমিন)",
     badgeText: "👑 সুপার এডমিন"
   },
+  MANAGER_ADMINS: [
+    {
+      email: "anuyari85@gmail.com",
+      uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
+      role: "manager_admin",
+      title: "Manager Admin (ম্যানেজার এডমিন)",
+      badgeText: "🛡️ ম্যানেজার এডমিন"
+    },
+    {
+      email: "muradexplore2012@gmail.com",
+      uid: "3Zuj1dYzQaS9TENwuqE7DUhQxY53",
+      role: "manager_admin",
+      title: "Manager Admin (ম্যানেজার এডমিন)",
+      badgeText: "🛡️ ম্যানেজার এডমিন"
+    }
+  ],
   MANAGER_ADMIN: {
     email: "anuyari85@gmail.com",
     uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
@@ -78,8 +94,12 @@ function determineRole(uid, email) {
     return "super_admin";
   }
 
-  // Check manager admin
-  if (cleanUid === ADMIN_ROSTER.MANAGER_ADMIN.uid || cleanEmail === ADMIN_ROSTER.MANAGER_ADMIN.email.toLowerCase()) {
+  // Check all manager admins
+  const isManager = ADMIN_ROSTER.MANAGER_ADMINS.some(admin => 
+    (cleanUid && admin.uid && cleanUid === admin.uid) || 
+    (cleanEmail && admin.email && cleanEmail === admin.email.toLowerCase())
+  );
+  if (isManager) {
     return "manager_admin";
   }
   return "member";

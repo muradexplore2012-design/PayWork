@@ -27,8 +27,8 @@
   - পোস্ট ডিলিট ও সার্বিক প্ল্যাটফর্ম নিয়ন্ত্রণ
 
 ### ২. Manager Admin (ব্যবস্থাপক):
-- **Email**: `anuyari85@gmail.com`
-- **UID**: `kDqOyNBoCITGIyMpAqpd0Tqh7Uc2`
+- **Manager Admin 1**: `anuyari85@gmail.com` (UID: `kDqOyNBoCITGIyMpAqpd0Tqh7Uc2`)
+- **Manager Admin 2**: `muradexplore2012@gmail.com` (UID: `3Zuj1dYzQaS9TENwuqE7DUhQxY53`)
 - **ক্ষমতা**: 
   - ম্যানেজার প্যানেল এক্সেস
   - জমা দেওয়া TikTok প্রোফাইল ও লিংক রিভিউ
