@@ -26,8 +26,8 @@ service cloud.firestore {
     // ম্যানেজার এডমিন যাচাই
     function isManagerAdmin() {
       return isAuthenticated() && (
-        request.auth.uid == '3Zuj1dYzQaS9TENwuqE7DUhQxY53' ||
-        (request.auth.token.email != null && request.auth.token.email.lower() == 'muradexplore2012@gmail.com')
+        request.auth.uid == 'kDqOyNBoCITGIyMpAqpd0Tqh7Uc2' ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'anuyari85@gmail.com')
       );
     }
 

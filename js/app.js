@@ -57,8 +57,8 @@ const ADMIN_ROSTER = {
     badgeText: "👑 সুপার এডমিন"
   },
   MANAGER_ADMIN: {
-    email: "muradexplore2012@gmail.com",
-    uid: "3Zuj1dYzQaS9TENwuqE7DUhQxY53",
+    email: "anuyari85@gmail.com",
+    uid: "kDqOyNBoCITGIyMpAqpd0Tqh7Uc2",
     role: "manager_admin",
     title: "Manager Admin (ম্যানেজার এডমিন)",
     badgeText: "🛡️ ম্যানেজার এডমিন"
