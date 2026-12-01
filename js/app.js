@@ -1706,11 +1706,21 @@ async function submitWithdrawalRequest() {
   }
 }
 
+// Select Withdraw Payment Method Pill
+function selectWithdrawMethod(method, btn) {
+  const selectEl = $('withdrawMethod');
+  if (selectEl) selectEl.value = method;
+  document.querySelectorAll('#withdrawMethodSelector .method-choice-btn').forEach(el => {
+    el.classList.toggle('active', el === btn || el.dataset.method === method);
+  });
+}
+
 // Copy Official Payment & Helpline Number in Withdraw Modal
 function copyWithdrawOfficialNumber() {
   const num = '01602617335';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(num).then(() => {
+      flashCopyButton('withdrawCopyBtn', 'কপি');
       showToast('নম্বর কপি হয়েছে (বিকাশ/নগদ/রকেট): ' + num, 'success');
     }).catch(() => {
       showToast('অফিসিয়াল নম্বর: ' + num, 'info');
