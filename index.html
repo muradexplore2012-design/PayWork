@@ -734,11 +734,19 @@
               </div>
             </div>
 
-            <div class="account-details-grid" id="accountInfo">
-              <!-- Populated dynamically -->
+            <div class="account-info-section">
+              <div class="account-section-heading">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span>ব্যক্তিগত তথ্য</span>
+              </div>
+              <div class="account-info-list" id="accountInfo">
+                <!-- Populated dynamically -->
+              </div>
             </div>
 
-            <div class="account-actions" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+            <div class="account-actions">
               <button id="accountAdminBtn" class="btn-primary hidden" onclick="page('admin')">🛡️ এডমিন প্যানেল</button>
               <button class="btn-danger" onclick="logout()">লগআউট করুন</button>
             </div>
