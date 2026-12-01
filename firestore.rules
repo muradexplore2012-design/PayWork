@@ -96,5 +96,19 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
+    // ==========================================
+    // 4. WITHDRAWALS COLLECTION (টাকা উত্তোলন রিকোয়েস্ট)
+    // ==========================================
+    match /withdrawals/{withdrawId} {
+      // সদস্য নিজের রিকোয়েস্ট দেখতে পারবে এবং এডমিন সব দেখতে পারবে
+      allow read: if isAuthenticated() && (isAnyAdmin() || resource.data.uid == request.auth.uid);
+
+      // সদস্য নিজের নামে উইথড্র রিকোয়েস্ট পাঠাতে পারবে
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+
+      // শুধুমাত্র এডমিন উইথড্র স্ট্যাটাস আপডেট বা ডিলিট করতে পারবে
+      allow update, delete: if isAnyAdmin();
+    }
+
   }
 }

@@ -829,7 +829,9 @@ async function logout() {
     $('authSection').classList.remove('hidden');
     $('headerLogoutBtn').classList.add('hidden');
     document.body.classList.remove('app-logged-in');
+    document.body.classList.remove('admin-mode');
     if ($('mobileBottomNav')) $('mobileBottomNav').classList.add('hidden');
+    if ($('adminMobileBottomNav')) $('adminMobileBottomNav').classList.add('hidden');
     if ($('userChipText')) {
       $('userChipText').textContent = 'সদস্য অ্যাকাউন্ট';
     } else if ($('userChip')) {
@@ -953,7 +955,9 @@ auth.onAuthStateChanged(async (fbUser) => {
     $('appSection').classList.add('hidden');
     $('headerLogoutBtn').classList.add('hidden');
     document.body.classList.remove('app-logged-in');
+    document.body.classList.remove('admin-mode');
     if ($('mobileBottomNav')) $('mobileBottomNav').classList.add('hidden');
+    if ($('adminMobileBottomNav')) $('adminMobileBottomNav').classList.add('hidden');
   }
 });
 
@@ -1005,7 +1009,7 @@ function enterApp() {
     if (roleBadge) roleBadge.textContent = '👑 সুপার এডমিন';
     if (heroBadge) heroBadge.innerHTML = `${crownSvg}<span>Super Admin Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
-    if (adminRoleBadge) adminRoleBadge.textContent = '👑 Super Admin Active';
+    if (adminRoleBadge) adminRoleBadge.innerHTML = `${crownSvg}<span>Super Admin Active</span>`;
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
     if (adminNavTitle) adminNavTitle.textContent = 'এডমিন প্যানেল';
     if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
@@ -1022,11 +1026,14 @@ function enterApp() {
       if (drawerAdminTitle) drawerAdminTitle.textContent = 'সুপার এডমিন প্যানেল';
     }
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
+    if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.remove('hidden');
+    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.remove('hidden');
+    if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${crownSvg}<span>সুপার এডমিন কনসোল</span>`;
   } else if (role === 'manager_admin') {
     if (roleBadge) roleBadge.textContent = '🛡️ ম্যানেজার এডমিন';
     if (heroBadge) heroBadge.innerHTML = `${shieldSvg}<span>Manager Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
-    if (adminRoleBadge) adminRoleBadge.textContent = '🛡️ Manager Active';
+    if (adminRoleBadge) adminRoleBadge.innerHTML = `${shieldSvg}<span>Manager Active</span>`;
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
     if (adminNavTitle) adminNavTitle.textContent = 'ম্যানেজার প্যানেল';
     if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
@@ -1043,8 +1050,11 @@ function enterApp() {
       if (drawerAdminTitle) drawerAdminTitle.textContent = 'ম্যানেজার প্যানেল';
     }
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
+    if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.add('hidden');
+    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.add('hidden');
+    if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${shieldSvg}<span>ম্যানেজার কনসোল</span>`;
     if ($('adminSubSettings') && !$('adminSubSettings').classList.contains('hidden')) {
-      switchAdminSubTab('users');
+      switchAdminSubTab('overview');
     }
   } else {
     if (roleBadge) roleBadge.textContent = 'সক্রিয় সদস্য';
@@ -1055,6 +1065,8 @@ function enterApp() {
     if (drawerRole) drawerRole.textContent = 'সক্রিয় সদস্য';
     if (drawerAdminBtn) drawerAdminBtn.classList.add('hidden');
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
+    if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.add('hidden');
+    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.add('hidden');
   }
 
   listenToLivePosts();
@@ -1082,12 +1094,50 @@ function enterApp() {
   }
 }
 
+// Handle clicking on brand logo/title
+function handleBrandClick() {
+  if (document.body.classList.contains('admin-mode')) {
+    switchAdminSubTab('overview');
+  } else {
+    page('home');
+  }
+}
+
 // =========================================================
 // 6. NAVIGATION & TABS
 // =========================================================
 function page(pageId, navButton, pushState = true) {
   const pages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
   if (!pages.includes(pageId)) pageId = 'home';
+
+  // Prevent non-admins from entering admin console
+  const userRole = currentUserData ? currentUserData.role : 'member';
+  if (pageId === 'admin' && userRole !== 'super_admin' && userRole !== 'manager_admin') {
+    pageId = 'home';
+  }
+
+  const isAdminMode = pageId === 'admin';
+  document.body.classList.toggle('admin-mode', isAdminMode);
+
+  // Switch Sidebar, Drawer & Mobile Bottom Nav cleanly between Public Website & Dedicated Admin Console
+  if ($('publicSidebarMenu')) $('publicSidebarMenu').classList.toggle('hidden', isAdminMode);
+  if ($('adminSidebarMenu')) $('adminSidebarMenu').classList.toggle('hidden', !isAdminMode);
+  if ($('publicDrawerSection')) $('publicDrawerSection').classList.toggle('hidden', isAdminMode);
+  if ($('adminDrawerSection')) $('adminDrawerSection').classList.toggle('hidden', !isAdminMode);
+  if ($('mobileBottomNav')) $('mobileBottomNav').classList.toggle('hidden', isAdminMode);
+  if ($('adminMobileBottomNav')) $('adminMobileBottomNav').classList.toggle('hidden', !isAdminMode);
+  if ($('exitAdminTopBtn')) $('exitAdminTopBtn').classList.toggle('hidden', !isAdminMode);
+  if ($('topbarBalancePill')) $('topbarBalancePill').classList.toggle('hidden', isAdminMode);
+  if ($('mobileAdminTopChip')) $('mobileAdminTopChip').classList.toggle('hidden', !isAdminMode);
+  if ($('mobileAdminTopBtn')) {
+    const isAdminUser = userRole === 'super_admin' || userRole === 'manager_admin';
+    $('mobileAdminTopBtn').classList.toggle('hidden', isAdminMode || !isAdminUser);
+  }
+
+  // Update brand tagline dynamically between Public & Admin Console
+  const tagline = (typeof currentPlatformSettings !== 'undefined' && currentPlatformSettings.siteTagline) ? currentPlatformSettings.siteTagline : 'WORK MORE, EARN MORE';
+  if ($('sidebarBrandTagline')) $('sidebarBrandTagline').textContent = isAdminMode ? 'ADMIN CONSOLE' : tagline;
+  if ($('drawerBrandTagline')) $('drawerBrandTagline').textContent = isAdminMode ? 'ADMIN CONSOLE' : tagline;
 
   try {
     sessionStorage.setItem('paywork_current_page', pageId);
@@ -1098,8 +1148,8 @@ function page(pageId, navButton, pushState = true) {
     }
   } catch (e) {}
 
-  // Sync desktop sidebar nav, mobile bottom nav, and mobile side drawer
-  document.querySelectorAll('.nav-link, .mobile-nav-item, .drawer-nav-item').forEach(btn => {
+  // Sync desktop sidebar nav, mobile bottom nav, and mobile side drawer (public only)
+  document.querySelectorAll('#publicSidebarMenu .nav-link, #mobileBottomNav .mobile-nav-item, #publicDrawerSection .drawer-nav-item').forEach(btn => {
     const isTarget = btn.getAttribute('data-page') === pageId;
     btn.classList.toggle('active', isTarget);
   });
@@ -1121,7 +1171,7 @@ function page(pageId, navButton, pushState = true) {
     account: { title: 'My Account', sub: 'আপনার প্রোফাইল তথ্য ও অ্যাকাউন্ট স্ট্যাটাস' },
     others: { title: 'রেফার ও ইনকাম', sub: 'বন্ধু রেফার করুন এবং প্রতি রেফারে ৫ টাকা বোনাস পান' },
     help: { title: 'হেল্প লাইন ও সাপোর্ট', sub: 'যেকোনো প্রয়োজনে আমাদের সাথে সরাসরি যোগাযোগ করুন' },
-    admin: { title: 'এডমিন কন্ট্রোল প্যানেল', sub: 'সকল ইউজার, পোস্ট ও প্ল্যাটফর্ম ম্যানেজমেন্ট' }
+    admin: { title: 'সুপার এডমিন প্যানেল', sub: 'সদস্য, উইথড্র, পোস্ট এবং ওয়েবসাইট নিয়ন্ত্রণ কেন্দ্র' }
   };
 
   if (titles[pageId]) {
@@ -1130,8 +1180,9 @@ function page(pageId, navButton, pushState = true) {
   }
 
   if (pageId === 'admin') {
-    loadAllUsersForAdmin();
-    loadAllPostsForAdmin();
+    const savedAdminTab = sessionStorage.getItem('paywork_admin_subtab') || 'overview';
+    switchAdminSubTab(savedAdminTab, false);
+    refreshAllAdminData();
   }
 
   render();
@@ -2005,23 +2056,159 @@ function shareTelegram() {
 }
 
 // =========================================================
-// 9. ADMIN PANEL (SUPER ADMIN & MANAGER ADMIN)
+// 9. ADMIN PANEL (DEDICATED SUPER ADMIN & MANAGER CONSOLE)
 // =========================================================
-function switchAdminSubTab(subTab) {
-  ['users', 'posts', 'team', 'settings'].forEach(t => {
+let allWithdrawalsCache = [];
+let allAdminPostsCache = [];
+let adminUserFilter = 'all';
+let adminWithdrawFilter = 'all';
+
+function switchAdminSubTab(subTab, saveState = true) {
+  const validTabs = ['overview', 'users', 'withdrawals', 'posts', 'team', 'settings'];
+  if (!validTabs.includes(subTab)) subTab = 'overview';
+
+  // Prevent manager_admin from accessing super_admin-only settings tab
+  if (subTab === 'settings' && (!currentUserData || currentUserData.role !== 'super_admin')) {
+    subTab = 'overview';
+  }
+
+  if (saveState) {
+    try { sessionStorage.setItem('paywork_admin_subtab', subTab); } catch (e) {}
+  }
+
+  validTabs.forEach(t => {
     const pane = $(`adminSub${t.charAt(0).toUpperCase() + t.slice(1)}`);
-    const btn = $(`admin${t.charAt(0).toUpperCase() + t.slice(1)}TabBtn`);
     if (pane) pane.classList.toggle('hidden', t !== subTab);
-    if (btn) btn.classList.toggle('active', t !== subTab);
   });
+
+  // Sync active state across Admin Sidebar, Admin Drawer, and Admin Mobile Bottom Nav
+  document.querySelectorAll('.admin-nav-link, .admin-drawer-item, .admin-bottom-item').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-admin-tab') === subTab);
+  });
+
+  // Update Topbar title & subtitle per Admin section
+  const adminTitles = {
+    overview: { title: 'এডমিন ওভারভিউ', sub: 'প্ল্যাটফর্মের লাইভ পরিসংখ্যান ও সাম্প্রতিক কার্যক্রম' },
+    users: { title: 'সদস্য ও ব্যালেন্স', sub: 'সকল নিবন্ধিত সদস্য পরিচালনা এবং ব্যালেন্স যোগ/কর্তন' },
+    withdrawals: { title: 'উইথড্র রিকোয়েস্ট', sub: 'সদস্যদের বিকাশ, নগদ ও রকেট পেমেন্ট যাচাই ও পরিশোধ' },
+    posts: { title: 'পোস্ট মডারেশন', sub: 'সদস্যদের জমা দেওয়া TikTok প্রোফাইল তদারকি ও মডারেশন' },
+    team: { title: 'এডমিন রোস্টার', sub: 'সুপার এডমিন ও ম্যানেজার এডমিন টিম তালিকা' },
+    settings: { title: 'ওয়েবসাইট সেটিংস', sub: 'ব্র্যান্ডিং, কাজের সীমা, বোনাস ও নোটিশ কনফিগারেশন' }
+  };
+
+  if (document.body.classList.contains('admin-mode') && adminTitles[subTab]) {
+    if ($('pageTitle')) $('pageTitle').textContent = adminTitles[subTab].title;
+    if ($('pageSubtitle')) $('pageSubtitle').textContent = adminTitles[subTab].sub;
+  }
+
+  if (window.innerWidth <= 860) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+async function refreshAllAdminData() {
+  await Promise.all([
+    loadAllUsersForAdmin(),
+    loadAllWithdrawalsForAdmin(),
+    loadAllPostsForAdmin()
+  ]);
+  renderAdminOverview();
+}
+
+function renderAdminOverview() {
+  const today = getDhakaDayKey();
+  const totalUsers = allUsersCache.length;
+  const totalBalance = allUsersCache.reduce((sum, u) => {
+    const bal = u.balance !== undefined ? u.balance : (u.referralBalance || 0);
+    return sum + Number(bal || 0);
+  }, 0);
+
+  const pendingWithdrawals = allWithdrawalsCache.filter(w => (w.status || 'pending') === 'pending');
+  const pendingAmount = pendingWithdrawals.reduce((sum, w) => sum + Number(w.amount || 0), 0);
+
+  const totalPosts = allAdminPostsCache.length;
+  const todayPosts = allAdminPostsCache.filter(p => p.day === today).length;
+
+  if ($('adminStatTotalUsers')) $('adminStatTotalUsers').textContent = bn(totalUsers);
+  if ($('adminStatPendingWithdrawals')) $('adminStatPendingWithdrawals').textContent = bn(pendingWithdrawals.length);
+  if ($('adminStatPendingAmount')) $('adminStatPendingAmount').textContent = `মোট দাবি: ৳${bn(pendingAmount)} →`;
+  if ($('adminStatTotalPosts')) $('adminStatTotalPosts').textContent = bn(totalPosts);
+  if ($('adminStatTodayPosts')) $('adminStatTodayPosts').textContent = `আজকের জমা: ${bn(todayPosts)}টি →`;
+  if ($('adminStatTotalBalance')) $('adminStatTotalBalance').textContent = `৳${bn(totalBalance)}`;
+
+  // Pending count pill in Admin Sidebar
+  const pill = $('adminPendingWithdrawCountPill');
+  if (pill) {
+    pill.textContent = bn(pendingWithdrawals.length);
+    pill.classList.toggle('hidden', pendingWithdrawals.length === 0);
+  }
+
+  // Overview mini list: Pending Withdrawals (top 4)
+  const pendingListEl = $('adminOverviewPendingWithdrawals');
+  if (pendingListEl) {
+    if (!pendingWithdrawals.length) {
+      pendingListEl.innerHTML = '<p class="empty-text">বর্তমানে কোনো পেন্ডিং উইথড্র রিকোয়েস্ট নেই।</p>';
+    } else {
+      pendingListEl.innerHTML = pendingWithdrawals.slice(0, 4).map(w => `
+        <div class="admin-mini-item">
+          <div class="admin-mini-left">
+            <strong>${escapeHtml(w.name || 'Member')}</strong>
+            <span>${escapeHtml(w.method || 'bKash')} • ${escapeHtml(w.number || '—')}</span>
+          </div>
+          <div class="admin-mini-right">
+            <strong class="admin-mini-amt">৳${bn(w.amount || 0)}</strong>
+            <span class="wd-status-badge wd-pending">পেন্ডিং</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  // Overview mini list: Recent Users (top 4)
+  const recentUsersEl = $('adminOverviewRecentUsers');
+  if (recentUsersEl) {
+    if (!allUsersCache.length) {
+      recentUsersEl.innerHTML = '<p class="empty-text">কোনো সদস্য পাওয়া যায়নি।</p>';
+    } else {
+      const sortedUsers = [...allUsersCache].sort((a, b) => {
+        const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+        const tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+        return tb - ta;
+      });
+      recentUsersEl.innerHTML = sortedUsers.slice(0, 4).map(u => {
+        const bal = u.balance !== undefined ? u.balance : (u.referralBalance || 0);
+        return `
+          <div class="admin-mini-item">
+            <div class="admin-mini-left">
+              <strong>${escapeHtml(u.name || '—')}</strong>
+              <span>@${escapeHtml(u.username || '—')} • ${escapeHtml(u.email || '—')}</span>
+            </div>
+            <div class="admin-mini-right">
+              <strong class="admin-mini-bal">৳${bn(bal)}</strong>
+              <span class="role-tag-member">${u.role === 'super_admin' ? 'Super Admin' : (u.role === 'manager_admin' ? 'Manager' : 'সদস্য')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+function setAdminUserFilter(filter, btnEl) {
+  adminUserFilter = filter;
+  if (btnEl) {
+    document.querySelectorAll('#adminUserRoleFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  filterAdminUsers();
 }
 
 // Load all users from Firestore
 async function loadAllUsersForAdmin() {
   const tableBody = $('adminUsersTableBody');
-  if (!tableBody) return;
-
-  tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">ডাটাবেস থেকে সকল ব্যবহারকারী লোড হচ্ছে...</td></tr>';
+  if (tableBody && !allUsersCache.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">ডাটাবেস থেকে সকল ব্যবহারকারী লোড হচ্ছে...</td></tr>';
+  }
 
   try {
     const snap = await db.collection('users').get();
@@ -2030,10 +2217,13 @@ async function loadAllUsersForAdmin() {
       allUsersCache.push({ id: doc.id, ...doc.data() });
     });
 
-    renderAdminUsersTable(allUsersCache);
+    filterAdminUsers();
+    renderAdminOverview();
   } catch (err) {
     console.error('Error fetching admin users:', err);
-    tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">ব্যবহারকারী লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    if (tableBody) {
+      tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">ব্যবহারকারী লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    }
   }
 }
 
@@ -2051,11 +2241,13 @@ function renderAdminUsersTable(users) {
 
   tableBody.innerHTML = users.map(u => {
     let roleBadge = '<span class="role-tag-member">সদস্য</span>';
-    if (u.role === 'super_admin') roleBadge = '<span class="role-tag-super">👑 Super Admin</span>';
-    if (u.role === 'manager_admin') roleBadge = '<span class="role-tag-manager">🛡️ Manager</span>';
+    if (u.role === 'super_admin') roleBadge = '<span class="role-tag-super">Super Admin</span>';
+    if (u.role === 'manager_admin') roleBadge = '<span class="role-tag-manager">Manager</span>';
+
+    const userBal = u.balance !== undefined ? u.balance : (u.referralBalance || 0);
 
     const balanceAction = isSuperAdmin ? `
-      <button class="admin-action-btn btn-edit-balance" onclick="openBalanceModal('${u.id}', '${escapeHtml(u.name || u.email)}', ${u.referralBalance || 0})">
+      <button class="admin-action-btn btn-edit-balance" onclick="openBalanceModal('${u.id}', '${escapeHtml(u.name || u.email)}', ${userBal})">
         টাকা যোগ/কর্তন
       </button>
     ` : '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
@@ -2075,30 +2267,183 @@ function renderAdminUsersTable(users) {
           <code>${escapeHtml(u.referralCode || '—')}</code>
           <small style="display:block; color:var(--text-muted)">রেফার: ${bn(Array.isArray(u.referrals) ? u.referrals.length : 0)} জন</small>
         </td>
-        <td><strong style="color:var(--primary); font-size:14px;">৳${bn(u.referralBalance || 0)}</strong></td>
+        <td><strong style="color:var(--primary); font-size:14px;">৳${bn(userBal)}</strong></td>
         <td>${balanceAction}</td>
       </tr>
     `;
   }).join('');
 }
 
-// Filter Users in Admin Search
+// Filter Users in Admin Search + Role Filter
 function filterAdminUsers() {
-  const query = $('adminUserSearchInput').value.toLowerCase().trim();
-  if (!query) {
-    renderAdminUsersTable(allUsersCache);
+  const query = ($('adminUserSearchInput') ? $('adminUserSearchInput').value : '').toLowerCase().trim();
+  let list = allUsersCache;
+
+  if (adminUserFilter === 'member') {
+    list = list.filter(u => !u.role || u.role === 'member');
+  } else if (adminUserFilter === 'admins') {
+    list = list.filter(u => u.role === 'super_admin' || u.role === 'manager_admin');
+  }
+
+  if (query) {
+    list = list.filter(u =>
+      (u.name && u.name.toLowerCase().includes(query)) ||
+      (u.email && u.email.toLowerCase().includes(query)) ||
+      (u.username && u.username.toLowerCase().includes(query)) ||
+      (u.phone && u.phone.includes(query)) ||
+      (u.referralCode && u.referralCode.toLowerCase().includes(query))
+    );
+  }
+
+  renderAdminUsersTable(list);
+}
+
+// =========================================================
+// ADMIN WITHDRAWALS MANAGEMENT
+// =========================================================
+function setAdminWithdrawFilter(filter, btnEl) {
+  adminWithdrawFilter = filter;
+  if (btnEl) {
+    document.querySelectorAll('#adminWithdrawFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  renderAdminWithdrawalsTable();
+}
+
+async function loadAllWithdrawalsForAdmin() {
+  const tableBody = $('adminWithdrawalsTableBody');
+  if (tableBody && !allWithdrawalsCache.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">উইথড্র রিকোয়েস্ট লোড হচ্ছে...</td></tr>';
+  }
+
+  try {
+    const snap = await db.collection('withdrawals').orderBy('createdAt', 'desc').get();
+    allWithdrawalsCache = [];
+    snap.forEach(doc => {
+      allWithdrawalsCache.push({ id: doc.id, ...doc.data() });
+    });
+    renderAdminWithdrawalsTable();
+    renderAdminOverview();
+  } catch (err) {
+    console.error('Error fetching withdrawals:', err);
+    if (tableBody) {
+      tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">উইথড্র লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+}
+
+function copyTextValue(val) {
+  if (!val) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).then(() => {
+      showToast('নম্বর কপি হয়েছে: ' + val, 'success');
+    }).catch(() => showToast('নম্বর: ' + val, 'info'));
+  } else {
+    showToast('নম্বর: ' + val, 'info');
+  }
+}
+
+function renderAdminWithdrawalsTable() {
+  const tableBody = $('adminWithdrawalsTableBody');
+  const countBadge = $('adminWithdrawCountBadge');
+  if (!tableBody) return;
+
+  let list = allWithdrawalsCache;
+  if (adminWithdrawFilter !== 'all') {
+    list = list.filter(w => (w.status || 'pending') === adminWithdrawFilter);
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `মোট রিকোয়েস্ট: ${bn(list.length)}`;
+  }
+
+  if (!list.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color:var(--text-muted);">এই তালিকায় কোনো উইথড্র রিকোয়েস্ট নেই।</td></tr>';
     return;
   }
 
-  const filtered = allUsersCache.filter(u =>
-    (u.name && u.name.toLowerCase().includes(query)) ||
-    (u.email && u.email.toLowerCase().includes(query)) ||
-    (u.username && u.username.toLowerCase().includes(query)) ||
-    (u.phone && u.phone.includes(query)) ||
-    (u.referralCode && u.referralCode.toLowerCase().includes(query))
-  );
+  const isSuperAdmin = currentUserData && currentUserData.role === 'super_admin';
 
-  renderAdminUsersTable(filtered);
+  tableBody.innerHTML = list.map(w => {
+    const status = w.status || 'pending';
+    let statusBadge = '<span class="wd-status-badge wd-pending">অপেক্ষমাণ</span>';
+    if (status === 'paid') statusBadge = '<span class="wd-status-badge wd-paid">পরিশোধিত</span>';
+    if (status === 'rejected') statusBadge = '<span class="wd-status-badge wd-rejected">বাতিল</span>';
+
+    const methodLower = (w.method || 'bKash').toLowerCase();
+    const methodClass = methodLower.includes('nagad') ? 'pay-nagad' : (methodLower.includes('rocket') ? 'pay-rocket' : 'pay-bkash');
+
+    let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">সম্পন্ন</span>';
+    if (isSuperAdmin && status === 'pending') {
+      actionsHtml = `
+        <div class="wd-action-group">
+          <button class="admin-action-btn btn-wd-pay" onclick="updateWithdrawalStatus('${w.id}', 'paid', '${w.uid || ''}', ${Number(w.amount || 0)})">✓ পেইড</button>
+          <button class="admin-action-btn btn-del-post" onclick="updateWithdrawalStatus('${w.id}', 'rejected', '${w.uid || ''}', ${Number(w.amount || 0)})">✕ বাতিল</button>
+        </div>
+      `;
+    } else if (!isSuperAdmin && status === 'pending') {
+      actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
+    }
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeHtml(w.name || 'Member')}</strong>
+          <small style="display:block; color:var(--text-muted)">${escapeHtml(w.email || '—')}</small>
+        </td>
+        <td>
+          <span class="pay-pill ${methodClass}">${escapeHtml(w.method || 'bKash')}</span>
+          <div style="margin-top:4px; display:flex; align-items:center; gap:6px;">
+            <strong>${escapeHtml(w.number || '—')}</strong>
+            <button type="button" class="withdraw-copy-num-btn" onclick="copyTextValue('${escapeHtml(w.number || '')}')">কপি</button>
+          </div>
+        </td>
+        <td><strong style="color:var(--primary); font-size:15px;">৳${bn(w.amount || 0)}</strong></td>
+        <td>${formatDate(w.createdAt)}</td>
+        <td>${statusBadge}</td>
+        <td>${actionsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function updateWithdrawalStatus(withdrawId, newStatus, uid, amount) {
+  if (!currentUserData || currentUserData.role !== 'super_admin') {
+    showToast('শুধুমাত্র সুপার এডমিন উইথড্র স্ট্যাটাস পরিবর্তন করতে পারবেন।', 'error');
+    return;
+  }
+
+  const confirmMsg = newStatus === 'paid'
+    ? `আপনি কি নিশ্চিত যে ৳${bn(amount)} পেমেন্ট পাঠানো হয়েছে এবং রিকোয়েস্টটি "পরিশোধিত" হিসেবে চিহ্নিত করতে চান?`
+    : `আপনি কি রিকোয়েস্টটি বাতিল করতে চান? বাতিল করলে ৳${bn(amount)} সদস্যের ব্যালেন্সে ফেরত (Refund) চলে যাবে।`;
+
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    await db.collection('withdrawals').doc(withdrawId).update({
+      status: newStatus,
+      processedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      processedBy: currentFirebaseUser ? currentFirebaseUser.email : 'super_admin'
+    });
+
+    // Refund balance to user if rejected
+    if (newStatus === 'rejected' && uid && amount > 0) {
+      const userRef = db.collection('users').doc(uid);
+      const userSnap = await userRef.get();
+      if (userSnap.exists) {
+        const uData = userSnap.data();
+        const curBal = uData.balance !== undefined ? uData.balance : (uData.referralBalance || 0);
+        const restoredBal = curBal + amount;
+        await userRef.update({ balance: restoredBal, referralBalance: restoredBal });
+      }
+    }
+
+    showToast(newStatus === 'paid' ? 'উইথড্র সফলভাবে পেইড চিহ্নিত হয়েছে!' : 'উইথড্র বাতিল করে টাকা সদস্যের ব্যালেন্সে ফেরত দেওয়া হয়েছে।', 'success');
+    await refreshAllAdminData();
+  } catch (err) {
+    console.error('Withdrawal update error:', err);
+    showToast('স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
 }
 
 // Load all posts for moderation
@@ -2109,38 +2454,54 @@ async function loadAllPostsForAdmin() {
 
   try {
     const snap = await db.collection('posts').orderBy('createdAt', 'desc').get();
-    const posts = [];
-    snap.forEach(doc => posts.push({ id: doc.id, ...doc.data() }));
+    allAdminPostsCache = [];
+    snap.forEach(doc => allAdminPostsCache.push({ id: doc.id, ...doc.data() }));
 
-    if (countBadge) countBadge.textContent = `মোট পোস্ট: ${bn(posts.length)}`;
-
-    if (!posts.length) {
-      tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">এখনো কোনো পোস্ট জমা পড়েনি।</td></tr>';
-      return;
-    }
-
-    tableBody.innerHTML = posts.map(p => `
-      <tr>
-        <td>
-          <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
-            @${escapeHtml(p.handle)}
-          </a>
-        </td>
-        <td>${escapeHtml(p.ownerName || '—')}</td>
-        <td>${escapeHtml(p.day || '—')}</td>
-        <td>
-          ${p.reviewed ? '<span class="done-badge">✅ পর্যালোচনা সম্পন্ন</span>' : '<span style="color:var(--warning); font-weight:600;">পেন্ডিং</span>'}
-        </td>
-        <td>
-          <button class="admin-action-btn btn-del-post" onclick="deletePostByAdmin('${p.id}')">মুছে ফেলুন</button>
-        </td>
-      </tr>
-    `).join('');
-
+    if (countBadge) countBadge.textContent = `মোট পোস্ট: ${bn(allAdminPostsCache.length)}`;
+    filterAdminPosts();
+    renderAdminOverview();
   } catch (err) {
     console.error('Error fetching admin posts:', err);
     tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--danger); padding:20px;">পোস্ট লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
   }
+}
+
+function filterAdminPosts() {
+  const tableBody = $('adminPostsTableBody');
+  if (!tableBody) return;
+
+  const query = ($('adminPostSearchInput') ? $('adminPostSearchInput').value : '').toLowerCase().trim();
+  let posts = allAdminPostsCache;
+
+  if (query) {
+    posts = posts.filter(p =>
+      (p.handle && p.handle.toLowerCase().includes(query)) ||
+      (p.ownerName && p.ownerName.toLowerCase().includes(query))
+    );
+  }
+
+  if (!posts.length) {
+    tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">কোনো পোস্ট পাওয়া যায়নি।</td></tr>';
+    return;
+  }
+
+  tableBody.innerHTML = posts.map(p => `
+    <tr>
+      <td>
+        <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
+          @${escapeHtml(p.handle)}
+        </a>
+      </td>
+      <td>${escapeHtml(p.ownerName || '—')}</td>
+      <td>${escapeHtml(p.day || '—')}</td>
+      <td>
+        ${p.reviewed ? '<span class="done-badge">পর্যালোচনা সম্পন্ন</span>' : '<span style="color:var(--warning); font-weight:600;">পেন্ডিং</span>'}
+      </td>
+      <td>
+        <button class="admin-action-btn btn-del-post" onclick="deletePostByAdmin('${p.id}')">মুছে ফেলুন</button>
+      </td>
+    </tr>
+  `).join('');
 }
 
 // Delete post by admin
@@ -2369,9 +2730,10 @@ function applyPlatformSettings(settings) {
   });
   document.title = `${siteName} — ${siteTagline}`;
 
-  // 2. Update Taglines everywhere
+  // 2. Update Taglines everywhere (preserve ADMIN CONSOLE label when in admin-mode)
+  const isCurrentlyAdminMode = document.body.classList.contains('admin-mode');
   document.querySelectorAll('.brand-tagline, .drawer-app-tagline').forEach(el => {
-    el.textContent = siteTagline;
+    el.textContent = isCurrentlyAdminMode ? 'ADMIN CONSOLE' : siteTagline;
   });
 
   // 3. Update Logos everywhere

@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=6.3">
+  <link rel="stylesheet" href="css/style.css?v=7.2">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -276,18 +276,19 @@
 
     <!-- FULL-HEIGHT LEFT SIDEBAR -->
     <aside class="sidebar">
-      <!-- PayWork Brand at top of sidebar (Click to go to Dashboard) -->
-      <div class="sidebar-brand brand-clickable" onclick="page('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+      <!-- PayWork Brand at top of sidebar -->
+      <div class="sidebar-brand brand-clickable" onclick="handleBrandClick()" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
         <img src="assets/logo.png" alt="PayWork Logo" class="brand-logo-img">
         <div class="brand-text">
           <span class="brand-title">PayWork</span>
-          <span class="brand-tagline">WORK MORE, EARN MORE</span>
+          <span class="brand-tagline" id="sidebarBrandTagline">WORK MORE, EARN MORE</span>
         </div>
       </div>
 
       <!-- Navigation Menu taking full height -->
       <div class="sidebar-menu-wrapper">
-        <nav class="nav-menu">
+        <!-- PUBLIC / MEMBER SIDEBAR MENU -->
+        <nav class="nav-menu" id="publicSidebarMenu">
           <button class="nav-link active" data-page="home" onclick="page('home', this)">
             <span class="nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -360,6 +361,79 @@
             <span class="nav-label">একাউন্ট</span>
           </button>
         </nav>
+
+        <!-- DEDICATED ADMIN CONSOLE SIDEBAR MENU (Only visible when inside Admin Panel) -->
+        <nav class="nav-menu admin-sidebar-nav hidden" id="adminSidebarMenu">
+          <div class="admin-sidebar-section-label admin-console-role-row" id="adminConsoleRoleLabel">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+            <span>সুপার এডমিন কনসোল</span>
+          </div>
+
+          <button class="nav-link admin-nav-link active" id="adminOverviewTabBtn" data-admin-tab="overview" onclick="switchAdminSubTab('overview')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+              </svg>
+            </span>
+            <span class="nav-label">ওভারভিউ</span>
+          </button>
+
+          <button class="nav-link admin-nav-link" id="adminUsersTabBtn" data-admin-tab="users" onclick="switchAdminSubTab('users')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </span>
+            <span class="nav-label">সদস্য ও ব্যালেন্স</span>
+          </button>
+
+          <button class="nav-link admin-nav-link" id="adminWithdrawalsTabBtn" data-admin-tab="withdrawals" onclick="switchAdminSubTab('withdrawals')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+              </svg>
+            </span>
+            <span class="nav-label">উইথড্র রিকোয়েস্ট</span>
+            <span class="admin-sidebar-pill hidden" id="adminPendingWithdrawCountPill">0</span>
+          </button>
+
+          <button class="nav-link admin-nav-link" id="adminPostsTabBtn" data-admin-tab="posts" onclick="switchAdminSubTab('posts')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </span>
+            <span class="nav-label">পোস্ট মডারেশন</span>
+          </button>
+
+          <button class="nav-link admin-nav-link" id="adminTeamTabBtn" data-admin-tab="team" onclick="switchAdminSubTab('team')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>
+              </svg>
+            </span>
+            <span class="nav-label">এডমিন রোস্টার</span>
+          </button>
+
+          <button class="nav-link admin-nav-link hidden" id="adminSettingsTabBtn" data-admin-tab="settings" onclick="switchAdminSubTab('settings')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <span class="nav-label">ওয়েবসাইট সেটিংস</span>
+          </button>
+
+          <!-- Return to Public Website -->
+          <button class="nav-link admin-exit-btn" onclick="page('home')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              </svg>
+            </span>
+            <span class="nav-label">পাবলিক ওয়েবসাইট</span>
+          </button>
+        </nav>
       </div>
     </aside>
 
@@ -369,10 +443,11 @@
       <!-- TOP HEADER BAR (Stretches across top of main area) -->
       <header class="app-topbar">
         <div class="topbar-left">
-          <!-- Mobile Brand Logo (visible only on mobile, click to go to Dashboard) -->
-          <div class="mobile-topbar-brand brand-clickable" onclick="page('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+          <!-- Mobile Brand Logo (visible only on mobile) -->
+          <div class="mobile-topbar-brand brand-clickable" onclick="handleBrandClick()" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
             <img src="assets/logo.png" alt="PayWork" class="mobile-logo-img">
             <span class="mobile-brand-title">PayWork</span>
+            <span class="mobile-admin-chip hidden" id="mobileAdminTopChip">ADMIN</span>
           </div>
           <div class="desktop-topbar-titles">
             <h2 id="pageTitle" class="topbar-title">ড্যাশবোর্ড</h2>
@@ -380,7 +455,15 @@
           </div>
         </div>
         <div class="topbar-right">
-          <!-- Mobile Admin Quick Button (Visible to admins on mobile) -->
+          <!-- Exit Admin Panel Quick Button (Visible only in Admin Mode) -->
+          <button id="exitAdminTopBtn" class="exit-admin-top-btn hidden" onclick="page('home')" title="পাবলিক ওয়েবসাইটে ফিরে যান">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+            <span>পাবলিক সাইট</span>
+          </button>
+
+          <!-- Mobile Admin Quick Button (Visible to admins on mobile when outside admin mode) -->
           <button id="mobileAdminTopBtn" class="mobile-admin-badge-btn hidden" onclick="page('admin')" title="এডমিন প্যানেল">
             <span id="mobileAdminTopIcon">🛡️</span>
             <span id="mobileAdminTopText">প্যানেল</span>
@@ -1019,11 +1102,16 @@
         <!-- PAGE: HELP LINE -->
         <div id="helpPage" class="page-pane hidden">
           <div class="card-panel">
-            <div class="panel-header">
-              <div>
-                <h3>🎧 কাস্টমার সাপোর্ট ও হেল্প সেন্টার</h3>
-                <p class="panel-desc">অ্যাকাউন্ট, কাজ, রেফারেল অথবা পেমেন্ট সংক্রান্ত যেকোনো তথ্যের জন্য সরাসরি আমাদের সাপোর্টে যোগাযোগ করুন।</p>
+            <div class="help-page-header">
+              <div class="help-title-wrap">
+                <span class="help-header-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                  </svg>
+                </span>
+                <h3>কাস্টমার সাপোর্ট ও হেল্প সেন্টার</h3>
               </div>
+              <p class="panel-desc">অ্যাকাউন্ট, কাজ, রেফারেল অথবা পেমেন্ট সংক্রান্ত যেকোনো তথ্যের জন্য সরাসরি আমাদের সাপোর্টে যোগাযোগ করুন।</p>
             </div>
 
             <div class="help-card-body">
@@ -1032,10 +1120,14 @@
                 <div class="channel-hero-left">
                   <!-- Official WhatsApp Icon with Verified Badge -->
                   <div class="wa-official-icon-box">
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
                       <path fill-rule="evenodd" clip-rule="evenodd" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.63C8.75 21.41 10.38 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 6.45 17.5 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.68 12.04 3.68C16.58 3.68 20.27 7.37 20.27 11.91C20.27 16.45 16.58 20.15 12.04 20.15ZM16.57 14.41C16.32 14.29 15.1 13.69 14.87 13.6C14.65 13.52 14.48 13.48 14.32 13.72C14.15 13.97 13.68 14.52 13.54 14.68C13.4 14.85 13.25 14.87 13.01 14.75C12.76 14.62 11.97 14.37 11.03 13.53C10.3 12.87 9.8 12.06 9.66 11.82C9.52 11.57 9.64 11.44 9.77 11.31C9.88 11.2 10.02 11.02 10.14 10.88C10.26 10.74 10.3 10.63 10.38 10.47C10.47 10.3 10.42 10.16 10.36 10.04C10.3 9.91 9.8 8.68 9.59 8.18C9.39 7.69 9.18 7.76 9.03 7.75C8.89 7.74 8.72 7.74 8.56 7.74C8.39 7.74 8.12 7.8 7.89 8.05C7.66 8.3 7.02 8.9 7.02 10.12C7.02 11.34 7.91 12.52 8.03 12.68C8.16 12.85 9.78 15.34 12.26 16.41C12.85 16.66 13.31 16.82 13.67 16.93C14.26 17.12 14.8 17.09 15.22 17.03C15.7 16.96 16.69 16.43 16.9 15.85C17.11 15.27 17.11 14.78 17.05 14.68C16.98 14.57 16.82 14.52 16.57 14.41Z" fill="#ffffff"/>
                     </svg>
-                    <span class="wa-verified-badge" title="Official Verified Support">✓</span>
+                    <span class="wa-verified-badge" title="Official Verified Support">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </span>
                   </div>
                   <div class="channel-hero-text">
                     <div class="channel-title-row">
@@ -1059,13 +1151,18 @@
                           কপি
                         </span>
                       </div>
-                      <span class="reply-time-chip">⏱️ গড় রেসপন্স: ২-৫ মিনিট</span>
+                      <span class="reply-time-chip">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <span>গড় রেসপন্স: ২-৫ মিনিট</span>
+                      </span>
                     </div>
                   </div>
                 </div>
                 <div class="channel-hero-action">
                   <a class="btn-whatsapp-hero" href="https://wa.me/8801602617335" target="_blank" rel="noopener noreferrer" id="helpPageWhatsAppBtn">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
                       <path fill-rule="evenodd" clip-rule="evenodd" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.63C8.75 21.41 10.38 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 6.45 17.5 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.68 12.04 3.68C16.58 3.68 20.27 7.37 20.27 11.91C20.27 16.45 16.58 20.15 12.04 20.15ZM16.57 14.41C16.32 14.29 15.1 13.69 14.87 13.6C14.65 13.52 14.48 13.48 14.32 13.72C14.15 13.97 13.68 14.52 13.54 14.68C13.4 14.85 13.25 14.87 13.01 14.75C12.76 14.62 11.97 14.37 11.03 13.53C10.3 12.87 9.8 12.06 9.66 11.82C9.52 11.57 9.64 11.44 9.77 11.31C9.88 11.2 10.02 11.02 10.14 10.88C10.26 10.74 10.3 10.63 10.38 10.47C10.47 10.3 10.42 10.16 10.36 10.04C10.3 9.91 9.8 8.68 9.59 8.18C9.39 7.69 9.18 7.76 9.03 7.75C8.89 7.74 8.72 7.74 8.56 7.74C8.39 7.74 8.12 7.8 7.89 8.05C7.66 8.3 7.02 8.9 7.02 10.12C7.02 11.34 7.91 12.52 8.03 12.68C8.16 12.85 9.78 15.34 12.26 16.41C12.85 16.66 13.31 16.82 13.67 16.93C14.26 17.12 14.8 17.09 15.22 17.03C15.7 16.96 16.69 16.43 16.9 15.85C17.11 15.27 17.11 14.78 17.05 14.68C16.98 14.57 16.82 14.52 16.57 14.41Z" fill="#ffffff"/>
                     </svg>
                     <span>WhatsApp-এ চ্যাট করুন</span>
@@ -1076,22 +1173,49 @@
               <!-- Quick Support Channels -->
               <div class="help-quick-grid">
                 <div class="help-quick-card" onclick="openHelplineWhatsapp('উইথড্র')">
-                  <div class="help-card-icon-wrap help-icon-amber">💰</div>
+                  <div class="help-card-icon-wrap help-icon-amber">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+                    </svg>
+                  </div>
                   <h5 class="help-quick-title">উইথড্র ও পেমেন্ট সহায়তা</h5>
                   <p class="help-quick-desc">বিকাশ, নগদ বা রকেট উত্তোলনে কোনো সমস্যা হলে বা পেমেন্ট স্ট্যাটাস জানতে যোগাযোগ করুন।</p>
-                  <span class="help-quick-action-link">সহায়তা নিন &rarr;</span>
+                  <span class="help-quick-action-link">
+                    <span>সহায়তা নিন</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </span>
                 </div>
                 <div class="help-quick-card" onclick="page('followers')">
-                  <div class="help-card-icon-wrap help-icon-green">⚡</div>
+                  <div class="help-card-icon-wrap help-icon-green">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                  </div>
                   <h5 class="help-quick-title">কাজ ও আপলোড গাইড</h5>
                   <p class="help-quick-desc">সঠিক নিয়মে TikTok ইউজারনেম জমা ও দ্রুত এপ্রুভাল নিশ্চিত করার সহজ নিয়মাবলী।</p>
-                  <span class="help-quick-action-link">গাইড দেখুন &rarr;</span>
+                  <span class="help-quick-action-link">
+                    <span>গাইড দেখুন</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </span>
                 </div>
                 <div class="help-quick-card" onclick="page('others')">
-                  <div class="help-card-icon-wrap help-icon-blue">👥</div>
+                  <div class="help-card-icon-wrap help-icon-blue">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                  </div>
                   <h5 class="help-quick-title">রেফারেল বোনাস সাপোর্ট</h5>
                   <p class="help-quick-desc">রেফার কোড শেয়ারিং এবং প্রতি সফল রেফারে ৫ টাকা বোনাস পাওয়ার নিয়ম জানুন।</p>
-                  <span class="help-quick-action-link">রেফার পেজে যান &rarr;</span>
+                  <span class="help-quick-action-link">
+                    <span>রেফার পেজে যান</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </span>
                 </div>
               </div>
 
@@ -1202,7 +1326,11 @@
 
               <!-- Security Alert Banner -->
               <div class="support-security-alert">
-                <div class="alert-icon">🛡️</div>
+                <div class="alert-icon-badge">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                  </svg>
+                </div>
                 <div class="alert-text">
                   <strong>নিরাপত্তা সতর্কতা:</strong> PayWork সাপোর্ট টিমের কোনো প্রতিনিধি কখনো আপনার অ্যাকাউন্টের পাসওয়ার্ড, ওটিপি (OTP) বা ব্যক্তিগত পিন চাইবে না। কোনো অনাকাঙ্ক্ষিত ব্যক্তির সাথে গোপন তথ্য শেয়ার করবেন না।
                 </div>
@@ -1211,31 +1339,150 @@
           </div>
         </div>
 
-        <!-- PAGE: ADMIN PANEL (Super Admin & Manager Admin Only) -->
+        <!-- PAGE: ADMIN PANEL (Dedicated Standalone Admin Console) -->
         <div id="adminPage" class="page-pane hidden">
-          <div class="card-panel">
-            <div class="panel-header">
-              <div>
-                <h3 id="adminPageHeaderTitle">👑 এডমিন কন্ট্রোল প্যানেল</h3>
-                <p class="panel-desc" id="adminPageHeaderDesc">প্ল্যাটফর্ম ইউজার, ব্যালেন্স এবং পোস্ট ম্যানেজমেন্ট</p>
+          <!-- Admin Sub Tab: Overview Dashboard -->
+          <div id="adminSubOverview" class="admin-sub-pane">
+            <!-- Admin Hero Banner -->
+            <div class="admin-console-banner">
+              <div class="admin-banner-left">
+                <div class="admin-banner-badge" id="adminRoleBadge">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                  <span>Super Admin Active</span>
+                </div>
+                <h2 class="admin-banner-title" id="adminPageHeaderTitle">PayWork কন্ট্রোল সেন্টার</h2>
+                <p class="admin-banner-desc" id="adminPageHeaderDesc">সদস্য, উইথড্র রিকোয়েস্ট, পোস্ট মডারেশন ও প্ল্যাটফর্ম সেটিংস এক জায়গা থেকে নিয়ন্ত্রণ করুন।</p>
               </div>
-              <div class="role-chip" id="adminRoleBadge">এডমিন সক্রিয়</div>
+              <div class="admin-banner-actions">
+                <button class="admin-banner-btn-primary" onclick="refreshAllAdminData()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  <span>লাইভ ডাটা রিফ্রেশ</span>
+                </button>
+                <button class="admin-banner-btn-ghost" onclick="page('home')">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                  <span>পাবলিক সাইট</span>
+                </button>
+              </div>
             </div>
 
-            <!-- Admin Sub Tabs -->
-            <div class="admin-sub-tabs">
-              <button class="admin-tab-btn active" id="adminUsersTabBtn" onclick="switchAdminSubTab('users')">👥 সকল সদস্য ও ব্যালেন্স</button>
-              <button class="admin-tab-btn" id="adminPostsTabBtn" onclick="switchAdminSubTab('posts')">📝 পোস্ট মডারেশন</button>
-              <button class="admin-tab-btn" id="adminTeamTabBtn" onclick="switchAdminSubTab('team')">🛡️ এডমিন রোস্টার</button>
-              <button class="admin-tab-btn hidden" id="adminSettingsTabBtn" onclick="switchAdminSubTab('settings')">⚙️ ওয়েবসাইট সেটিংস</button>
+            <!-- 4 KPI Overview Cards -->
+            <div class="admin-kpi-grid">
+              <div class="admin-kpi-card kpi-blue" onclick="switchAdminSubTab('users')">
+                <div class="admin-kpi-top">
+                  <span class="admin-kpi-label">মোট নিবন্ধিত সদস্য</span>
+                  <span class="admin-kpi-icon kpi-icon-blue">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                </div>
+                <div class="admin-kpi-value" id="adminStatTotalUsers">০</div>
+                <div class="admin-kpi-sub">সক্রিয় ইউজার ডাটাবেস &rarr;</div>
+              </div>
+
+              <div class="admin-kpi-card kpi-amber" onclick="switchAdminSubTab('withdrawals')">
+                <div class="admin-kpi-top">
+                  <span class="admin-kpi-label">পেন্ডিং উইথড্র</span>
+                  <span class="admin-kpi-icon kpi-icon-amber">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </span>
+                </div>
+                <div class="admin-kpi-value" id="adminStatPendingWithdrawals">০</div>
+                <div class="admin-kpi-sub" id="adminStatPendingAmount">মোট দাবি: ৳০ &rarr;</div>
+              </div>
+
+              <div class="admin-kpi-card kpi-emerald" onclick="switchAdminSubTab('posts')">
+                <div class="admin-kpi-top">
+                  <span class="admin-kpi-label">মোট TikTok পোস্ট</span>
+                  <span class="admin-kpi-icon kpi-icon-emerald">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  </span>
+                </div>
+                <div class="admin-kpi-value" id="adminStatTotalPosts">০</div>
+                <div class="admin-kpi-sub" id="adminStatTodayPosts">আজকের জমা: ০টি &rarr;</div>
+              </div>
+
+              <div class="admin-kpi-card kpi-purple" onclick="switchAdminSubTab('users')">
+                <div class="admin-kpi-top">
+                  <span class="admin-kpi-label">সদস্যদের মোট ব্যালেন্স</span>
+                  <span class="admin-kpi-icon kpi-icon-purple">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                  </span>
+                </div>
+                <div class="admin-kpi-value" id="adminStatTotalBalance">৳০</div>
+                <div class="admin-kpi-sub">প্ল্যাটফর্ম ওয়ালেট ব্যালেন্স</div>
+              </div>
             </div>
 
-            <!-- Admin Sub Tab: Users -->
-            <div id="adminSubUsers" class="admin-sub-pane">
+            <!-- Overview Split Grid: Pending Withdrawals + Recent Members -->
+            <div class="admin-overview-grid">
+              <div class="card-panel admin-panel-card">
+                <div class="admin-section-head">
+                  <div class="admin-head-title-row">
+                    <span class="admin-head-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </span>
+                    <div>
+                      <h3>সাম্প্রতিক পেন্ডিং উইথড্র</h3>
+                      <p class="panel-desc">দ্রুত যাচাই করে পেইড বা বাতিল করুন</p>
+                    </div>
+                  </div>
+                  <button class="btn-secondary admin-mini-btn" onclick="switchAdminSubTab('withdrawals')">সব দেখুন &rarr;</button>
+                </div>
+                <div id="adminOverviewPendingWithdrawals" class="admin-mini-list">
+                  <p class="empty-text">লোড হচ্ছে...</p>
+                </div>
+              </div>
+
+              <div class="card-panel admin-panel-card">
+                <div class="admin-section-head">
+                  <div class="admin-head-title-row">
+                    <span class="admin-head-icon">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                    </span>
+                    <div>
+                      <h3>সাম্প্রতিক যুক্ত সদস্য</h3>
+                      <p class="panel-desc">নতুন নিবন্ধিত অ্যাকাউন্ট তালিকা</p>
+                    </div>
+                  </div>
+                  <button class="btn-secondary admin-mini-btn" onclick="switchAdminSubTab('users')">সব দেখুন &rarr;</button>
+                </div>
+                <div id="adminOverviewRecentUsers" class="admin-mini-list">
+                  <p class="empty-text">লোড হচ্ছে...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Sub Tab: Users -->
+          <div id="adminSubUsers" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
+              <div class="admin-section-head">
+                <div class="admin-head-title-row">
+                  <span class="admin-head-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </span>
+                  <div>
+                    <h3>সকল সদস্য ও ব্যালেন্স ম্যানেজমেন্ট</h3>
+                    <p class="panel-desc">সদস্য খুঁজুন, প্রোফাইল দেখুন এবং ব্যালেন্স যোগ বা কর্তন করুন</p>
+                  </div>
+                </div>
+                <button class="btn-secondary" onclick="loadAllUsersForAdmin()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  রিফ্রেশ
+                </button>
+              </div>
+
               <div class="admin-search-row">
-                <input type="text" id="adminUserSearchInput" placeholder="🔍 নাম, ইমেইল, হ্যান্ডেল বা ফোন নম্বর দিয়ে খুঁজুন..." oninput="filterAdminUsers()">
-                <button class="btn-secondary" onclick="loadAllUsersForAdmin()">↻ রিফ্রেশ</button>
+                <div class="admin-search-input-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="adminUserSearchInput" placeholder="নাম, ইমেইল, হ্যান্ডেল, কোড বা ফোন নম্বর দিয়ে খুঁজুন..." oninput="filterAdminUsers()">
+                </div>
+                <div class="admin-filter-pills" id="adminUserRoleFilters">
+                  <button type="button" class="admin-filter-pill active" onclick="setAdminUserFilter('all', this)">সকল</button>
+                  <button type="button" class="admin-filter-pill" onclick="setAdminUserFilter('member', this)">সদস্য</button>
+                  <button type="button" class="admin-filter-pill" onclick="setAdminUserFilter('admins', this)">এডমিন</button>
+                </div>
               </div>
+
               <div class="admin-table-container">
                 <table class="admin-table">
                   <thead>
@@ -1254,13 +1501,86 @@
                 </table>
               </div>
             </div>
+          </div>
 
-            <!-- Admin Sub Tab: Posts -->
-            <div id="adminSubPosts" class="admin-sub-pane hidden">
-              <div class="admin-search-row">
-                <button class="btn-secondary" onclick="loadAllPostsForAdmin()">↻ পোস্ট রিফ্রেশ</button>
-                <span class="post-count-badge" id="adminTotalPostsBadge">মোট পোস্ট: ০</span>
+          <!-- Admin Sub Tab: Withdrawals -->
+          <div id="adminSubWithdrawals" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
+              <div class="admin-section-head">
+                <div class="admin-head-title-row">
+                  <span class="admin-head-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                  </span>
+                  <div>
+                    <h3>উইথড্র রিকোয়েস্ট ম্যানেজমেন্ট</h3>
+                    <p class="panel-desc">সদস্যদের বিকাশ, নগদ ও রকেট পেমেন্ট রিকোয়েস্ট যাচাই ও সম্পন্ন করুন</p>
+                  </div>
+                </div>
+                <button class="btn-secondary" onclick="loadAllWithdrawalsForAdmin()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  রিফ্রেশ
+                </button>
               </div>
+
+              <div class="admin-search-row">
+                <div class="admin-filter-pills" id="adminWithdrawFilters">
+                  <button type="button" class="admin-filter-pill active" onclick="setAdminWithdrawFilter('all', this)">সকল</button>
+                  <button type="button" class="admin-filter-pill" onclick="setAdminWithdrawFilter('pending', this)">অপেক্ষমাণ</button>
+                  <button type="button" class="admin-filter-pill" onclick="setAdminWithdrawFilter('paid', this)">পরিশোধিত</button>
+                  <button type="button" class="admin-filter-pill" onclick="setAdminWithdrawFilter('rejected', this)">বাতিল</button>
+                </div>
+                <span class="post-count-badge" id="adminWithdrawCountBadge">মোট রিকোয়েস্ট: ০</span>
+              </div>
+
+              <div class="admin-table-container">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>সদস্য</th>
+                      <th>মেথড ও নম্বর</th>
+                      <th>পরিমাণ</th>
+                      <th>তারিখ</th>
+                      <th>অবস্থা</th>
+                      <th>একশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminWithdrawalsTableBody">
+                    <tr><td colspan="6" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Sub Tab: Posts -->
+          <div id="adminSubPosts" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
+              <div class="admin-section-head">
+                <div class="admin-head-title-row">
+                  <span class="admin-head-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  </span>
+                  <div>
+                    <h3>পোস্ট মডারেশন</h3>
+                    <p class="panel-desc">সদস্যদের জমা দেওয়া TikTok ইউজারনেমগুলো পর্যালোচনা বা ডিলিট করুন</p>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="post-count-badge" id="adminTotalPostsBadge">মোট পোস্ট: ০</span>
+                  <button class="btn-secondary" onclick="loadAllPostsForAdmin()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    রিফ্রেশ
+                  </button>
+                </div>
+              </div>
+
+              <div class="admin-search-row">
+                <div class="admin-search-input-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="adminPostSearchInput" placeholder="TikTok @username বা জমাদাতার নাম দিয়ে খুঁজুন..." oninput="filterAdminPosts()">
+                </div>
+              </div>
+
               <div class="admin-table-container">
                 <table class="admin-table">
                   <thead>
@@ -1278,13 +1598,29 @@
                 </table>
               </div>
             </div>
+          </div>
 
-            <!-- Admin Sub Tab: Team Roster -->
-            <div id="adminSubTeam" class="admin-sub-pane hidden">
+          <!-- Admin Sub Tab: Team Roster -->
+          <div id="adminSubTeam" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
+              <div class="admin-section-head">
+                <div class="admin-head-title-row">
+                  <span class="admin-head-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                  </span>
+                  <div>
+                    <h3>এডমিন রোস্টার ও অনুমতি তালিকা</h3>
+                    <p class="panel-desc">সুপার এডমিন এবং ম্যানেজার এডমিনদের দায়িত্ব ও আইডি বিবরণ</p>
+                  </div>
+                </div>
+              </div>
+
               <div class="admin-team-grid">
                 <div class="admin-card super-admin-card">
                   <div class="admin-card-header">
-                    <span class="admin-card-icon">👑</span>
+                    <span class="admin-card-icon-box super-icon-box">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                    </span>
                     <div>
                       <h4>Super Admin (প্রধান নিয়ন্ত্রক)</h4>
                       <span class="admin-badge">সম্পূর্ণ নিয়ন্ত্রণ</span>
@@ -1295,13 +1631,15 @@
                     <p><strong>UID 1:</strong> <code>8n2cRcsE1PhrSMtyxAC8IHg7yhY2</code></p>
                     <p style="margin-top: 6px;"><strong>Super Admin 2 (PC):</strong> vyrqonix.info@gmail.com</p>
                     <p><strong>UID 2:</strong> <code>sG9SvknKSWc8KJRX4Aez9GraFHJ3</code></p>
-                    <p class="admin-perms">✓ সকল ইউজারের ব্যালেন্স পরিবর্তন ✓ ডাটা ডিলিট ও ম্যানেজমেন্ট ✓ প্ল্যাটফর্ম কনফিগারেশন</p>
+                    <p class="admin-perms">✓ সকল ইউজারের ব্যালেন্স পরিবর্তন ✓ উইথড্র অনুমোদন ও পেমেন্ট ✓ ওয়েবসাইট সেটিংস নিয়ন্ত্রণ</p>
                   </div>
                 </div>
 
                 <div class="admin-card manager-admin-card">
                   <div class="admin-card-header">
-                    <span class="admin-card-icon">🛡️</span>
+                    <span class="admin-card-icon-box manager-icon-box">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                    </span>
                     <div>
                       <h4>Manager Admin (ব্যবস্থাপক)</h4>
                       <span class="admin-badge">পোস্ট ও সদস্য তদারকি</span>
@@ -1317,22 +1655,36 @@
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Admin Sub Tab: Website Settings (Super Admin Only) -->
-            <div id="adminSubSettings" class="admin-sub-pane hidden">
+          <!-- Admin Sub Tab: Website Settings (Super Admin Only) -->
+          <div id="adminSubSettings" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
               <div class="settings-sub-header">
-                <div>
-                  <h3 class="settings-title">⚙️ ওয়েবসাইট ও প্ল্যাটফর্ম সেটিংস</h3>
-                  <p class="settings-subtitle">এই অপশনটি শুধুমাত্র <strong>সুপার এডমিন</strong> অ্যাক্সেস করতে পারেন। এখান থেকে নাম, লোগো, বা নিয়মাবলী পরিবর্তন করলে পুরো ওয়েবসাইটে রিয়েলটাইমে আপডেট হবে।</p>
+                <div class="settings-title-wrap">
+                  <span class="settings-header-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <h3 class="settings-title">ওয়েবসাইট ও প্ল্যাটফর্ম সেটিংস</h3>
+                    <p class="settings-subtitle">এই অপশনটি শুধুমাত্র <strong>সুপার এডমিন</strong> অ্যাক্সেস করতে পারেন। এখান থেকে নাম, লোগো, বা নিয়মাবলী পরিবর্তন করলে পুরো ওয়েবসাইটে রিয়েলটাইমে আপডেট হবে।</p>
+                  </div>
                 </div>
-                <div class="settings-badge-pill">👑 Super Admin Only</div>
+                <div class="settings-badge-pill">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+                  <span>Super Admin Only</span>
+                </div>
               </div>
 
               <div class="settings-grid">
                 <!-- Card 1: Branding & Logo -->
                 <div class="setting-card">
                   <div class="setting-card-title">
-                    <span class="setting-card-icon">🎨</span>
+                    <span class="setting-card-icon setting-icon-indigo">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                    </span>
                     <h4>ব্র্যান্ডিং ও পরিচয়</h4>
                   </div>
                   <div class="setting-card-body">
@@ -1353,7 +1705,8 @@
                         </div>
                         <div class="logo-controls">
                           <label for="setLogoFileInput" class="btn-secondary logo-upload-btn">
-                            📁 ডিভাইস থেকে ছবি সিলেক্ট করুন
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                            <span>ডিভাইস থেকে ছবি সিলেক্ট করুন</span>
                           </label>
                           <input type="file" id="setLogoFileInput" accept="image/*" style="display:none;" onchange="handleLogoFileUpload(event)">
                           <span class="logo-hint">বা সরাসরি ছবির ওয়েব লিংক (URL) দিন:</span>
@@ -1367,7 +1720,9 @@
                 <!-- Card 2: Rules & Earnings -->
                 <div class="setting-card">
                   <div class="setting-card-title">
-                    <span class="setting-card-icon">💰</span>
+                    <span class="setting-card-icon setting-icon-amber">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                    </span>
                     <h4>কাজের লিমিট ও বোনাস রুলস</h4>
                   </div>
                   <div class="setting-card-body">
@@ -1394,16 +1749,19 @@
                   </div>
                 </div>
 
-                <!-- Card 3: Notice & Announcements (Full width) -->
+                <!-- Card 3: Notice & Announcements (Full width & spacious) -->
                 <div class="setting-card full-width">
                   <div class="setting-card-title">
-                    <span class="setting-card-icon">📢</span>
+                    <span class="setting-card-icon setting-icon-emerald">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                    </span>
                     <h4>ড্যাশবোর্ড নোটিশ ও নির্দেশনা</h4>
                   </div>
                   <div class="setting-card-body">
                     <div class="field">
                       <label for="setNoticeText">দৈনিক নোটিশ বোর্ড লেখা</label>
-                      <textarea id="setNoticeText" rows="3" placeholder="সদস্যদের জন্য নোটিশ লিখুন...">প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।</textarea>
+                      <textarea id="setNoticeText" class="setting-notice-textarea" rows="5" placeholder="সদস্যদের জন্য নোটিশ ও নির্দেশনা বিস্তারিত লিখুন...">প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।</textarea>
+                      <span class="setting-field-hint">এই লেখাটি সকল সদস্যের ড্যাশবোর্ডের নোটিশ বোর্ডে সরাসরি প্রদর্শিত হবে।</span>
                     </div>
                   </div>
                 </div>
@@ -1412,15 +1770,16 @@
               <!-- Action Buttons -->
               <div class="settings-actions-bar">
                 <button class="btn-primary btn-save-settings" id="saveSettingsBtn" onclick="savePlatformSettings()">
-                  💾 সেটিংস সংরক্ষণ করুন
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span>সেটিংস সংরক্ষণ করুন</span>
                 </button>
                 <button class="btn-secondary" onclick="resetPlatformSettings()">
-                  ↺ ডিফল্ট রিস্টোর
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                  <span>ডিফল্ট রিস্টোর</span>
                 </button>
                 <span id="settingsSaveStatus" class="settings-status-text"></span>
               </div>
             </div>
-
           </div>
         </div>
 
@@ -1441,11 +1800,11 @@
     <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
       <!-- Drawer Header -->
       <div class="drawer-header">
-        <div class="drawer-brand brand-clickable" onclick="drawerNavigate('home')" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
+        <div class="drawer-brand brand-clickable" onclick="closeMobileDrawer(); handleBrandClick();" role="button" tabindex="0" title="ড্যাশবোর্ডে যান">
           <img src="assets/logo.png" alt="PayWork" class="drawer-logo">
           <div class="drawer-brand-text">
             <span class="drawer-app-name">PayWork</span>
-            <span class="drawer-app-tagline">Work More, Earn More</span>
+            <span class="drawer-app-tagline" id="drawerBrandTagline">Work More, Earn More</span>
           </div>
         </div>
         <button class="drawer-close-btn" onclick="closeMobileDrawer()" aria-label="মেনু বন্ধ করুন" title="বন্ধ করুন">
@@ -1474,77 +1833,129 @@
 
       <!-- Drawer Navigation Links -->
       <div class="drawer-menu-scroll">
-        <div class="drawer-nav-group-title">মেনু তালিকা</div>
-        <nav class="drawer-nav">
-          <button class="drawer-nav-item active" data-page="home" onclick="drawerNavigate('home')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
-              </svg>
-            </span>
-            <span class="drawer-label">ড্যাশবোর্ড</span>
-          </button>
+        <!-- PUBLIC DRAWER NAV -->
+        <div id="publicDrawerSection">
+          <div class="drawer-nav-group-title">মেনু তালিকা</div>
+          <nav class="drawer-nav">
+            <button class="drawer-nav-item active" data-page="home" onclick="drawerNavigate('home')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+                </svg>
+              </span>
+              <span class="drawer-label">ড্যাশবোর্ড</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="profiles" onclick="drawerNavigate('profiles')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/>
-              </svg>
-            </span>
-            <span class="drawer-label">TikTok কাজ</span>
-          </button>
+            <button class="drawer-nav-item" data-page="profiles" onclick="drawerNavigate('profiles')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/>
+                </svg>
+              </span>
+              <span class="drawer-label">TikTok কাজ</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="upload" onclick="drawerNavigate('upload')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
-              </svg>
-            </span>
-            <span class="drawer-label">Username জমা</span>
-          </button>
+            <button class="drawer-nav-item" data-page="upload" onclick="drawerNavigate('upload')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+              </span>
+              <span class="drawer-label">Username জমা</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="followers" onclick="drawerNavigate('followers')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-              </svg>
-            </span>
-            <span class="drawer-label">ফলোয়ার গাইড</span>
-          </button>
+            <button class="drawer-nav-item" data-page="followers" onclick="drawerNavigate('followers')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+              </span>
+              <span class="drawer-label">ফলোয়ার গাইড</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="others" onclick="drawerNavigate('others')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
-              </svg>
-            </span>
-            <span class="drawer-label">রেফার ও আয়</span>
-          </button>
+            <button class="drawer-nav-item" data-page="others" onclick="drawerNavigate('others')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+                </svg>
+              </span>
+              <span class="drawer-label">রেফার ও আয়</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="help" onclick="drawerNavigate('help')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
-              </svg>
-            </span>
-            <span class="drawer-label">হেল্প লাইন</span>
-          </button>
+            <button class="drawer-nav-item" data-page="help" onclick="drawerNavigate('help')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                </svg>
+              </span>
+              <span class="drawer-label">হেল্প লাইন</span>
+            </button>
 
-          <!-- Admin / Manager Special Drawer Item (Only visible to admins/managers) -->
-          <button id="drawerAdminBtn" class="drawer-nav-item drawer-nav-admin hidden" data-page="admin" onclick="drawerNavigate('admin')">
-            <span class="drawer-icon" id="drawerAdminIcon">🛡️</span>
-            <span class="drawer-label" id="drawerAdminTitle">এডমিন প্যানেল</span>
-          </button>
+            <!-- Admin / Manager Special Drawer Item (Only visible to admins/managers) -->
+            <button id="drawerAdminBtn" class="drawer-nav-item drawer-nav-admin hidden" data-page="admin" onclick="drawerNavigate('admin')">
+              <span class="drawer-icon" id="drawerAdminIcon">🛡️</span>
+              <span class="drawer-label" id="drawerAdminTitle">এডমিন প্যানেল</span>
+            </button>
 
-          <button class="drawer-nav-item" data-page="account" onclick="drawerNavigate('account')">
-            <span class="drawer-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-              </svg>
-            </span>
-            <span class="drawer-label">আমার একাউন্ট</span>
-          </button>
-        </nav>
+            <button class="drawer-nav-item" data-page="account" onclick="drawerNavigate('account')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <span class="drawer-label">আমার একাউন্ট</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- DEDICATED ADMIN DRAWER NAV (Only visible when inside Admin Panel) -->
+        <div id="adminDrawerSection" class="hidden">
+          <div class="drawer-nav-group-title">এডমিন কনসোল মেনু</div>
+          <nav class="drawer-nav">
+            <button class="drawer-nav-item admin-drawer-item active" data-admin-tab="overview" onclick="closeMobileDrawer(); switchAdminSubTab('overview')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/></svg>
+              </span>
+              <span class="drawer-label">ওভারভিউ</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item" data-admin-tab="users" onclick="closeMobileDrawer(); switchAdminSubTab('users')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <span class="drawer-label">সদস্য ও ব্যালেন্স</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item" data-admin-tab="withdrawals" onclick="closeMobileDrawer(); switchAdminSubTab('withdrawals')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              </span>
+              <span class="drawer-label">উইথড্র রিকোয়েস্ট</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item" data-admin-tab="posts" onclick="closeMobileDrawer(); switchAdminSubTab('posts')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+              <span class="drawer-label">পোস্ট মডারেশন</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item" data-admin-tab="team" onclick="closeMobileDrawer(); switchAdminSubTab('team')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+              <span class="drawer-label">এডমিন রোস্টার</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item hidden" id="drawerAdminSettingsBtn" data-admin-tab="settings" onclick="closeMobileDrawer(); switchAdminSubTab('settings')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </span>
+              <span class="drawer-label">ওয়েবসাইট সেটিংস</span>
+            </button>
+            <button class="drawer-nav-item drawer-exit-admin-item" onclick="drawerNavigate('home')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              </span>
+              <span class="drawer-label">পাবলিক ওয়েবসাইট</span>
+            </button>
+          </nav>
+        </div>
       </div>
 
       <!-- Drawer Footer (Logout & App Info) -->
@@ -1630,8 +2041,71 @@
         <span class="mobile-nav-label">একাউন্ট</span>
       </button>
     </nav>
+
+    <!-- DEDICATED ADMIN MOBILE BOTTOM NAVIGATION BAR (Only visible when inside Admin Mode on mobile) -->
+    <nav class="mobile-bottom-nav admin-mobile-bottom-nav hidden" id="adminMobileBottomNav">
+      <button class="mobile-nav-item admin-bottom-item active" data-admin-tab="overview" onclick="switchAdminSubTab('overview')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">ওভারভিউ</span>
+      </button>
+
+      <button class="mobile-nav-item admin-bottom-item" data-admin-tab="users" onclick="switchAdminSubTab('users')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">সদস্য</span>
+      </button>
+
+      <button class="mobile-nav-item admin-bottom-item" data-admin-tab="withdrawals" onclick="switchAdminSubTab('withdrawals')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">উইথড্র</span>
+      </button>
+
+      <button class="mobile-nav-item admin-bottom-item" data-admin-tab="posts" onclick="switchAdminSubTab('posts')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">পোস্ট</span>
+      </button>
+
+      <button class="mobile-nav-item admin-bottom-item hidden" id="mobileAdminSettingsBtn" data-admin-tab="settings" onclick="switchAdminSubTab('settings')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">সেটিংস</span>
+      </button>
+
+      <button class="mobile-nav-item" onclick="page('home')">
+        <div class="mobile-nav-glow"></div>
+        <div class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <span class="mobile-nav-label">সাইট</span>
+      </button>
+    </nav>
   </div>
 
-  <script src="js/app.js?v=6.3"></script>
+  <script src="js/app.js?v=7.2"></script>
 </body>
 </html>
