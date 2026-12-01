@@ -997,9 +997,13 @@ function enterApp() {
 
   if (drawerName) drawerName.textContent = currentUserData.name || 'সদস্য';
 
+  const crownSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const shieldSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+  const checkCircleSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+
   if (role === 'super_admin') {
     if (roleBadge) roleBadge.textContent = '👑 সুপার এডমিন';
-    if (heroBadge) heroBadge.textContent = '👑 Super Admin Control';
+    if (heroBadge) heroBadge.innerHTML = `${crownSvg}<span>Super Admin Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
     if (adminRoleBadge) adminRoleBadge.textContent = '👑 Super Admin Active';
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
@@ -1020,7 +1024,7 @@ function enterApp() {
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
   } else if (role === 'manager_admin') {
     if (roleBadge) roleBadge.textContent = '🛡️ ম্যানেজার এডমিন';
-    if (heroBadge) heroBadge.textContent = '🛡️ Manager Control';
+    if (heroBadge) heroBadge.innerHTML = `${shieldSvg}<span>Manager Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
     if (adminRoleBadge) adminRoleBadge.textContent = '🛡️ Manager Active';
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
@@ -1044,7 +1048,7 @@ function enterApp() {
     }
   } else {
     if (roleBadge) roleBadge.textContent = 'সক্রিয় সদস্য';
-    if (heroBadge) heroBadge.textContent = 'PayWork Official Member';
+    if (heroBadge) heroBadge.innerHTML = `${checkCircleSvg}<span>PayWork Official Member</span>`;
     if (adminNavBtn) adminNavBtn.classList.add('hidden');
     if (mobAdminBtn) mobAdminBtn.classList.add('hidden');
     if (accountAdminBtn) accountAdminBtn.classList.add('hidden');

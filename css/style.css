@@ -1366,6 +1366,8 @@ a:hover {
 .quick-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  flex: 1;
 }
 
 .quick-title {
@@ -1391,11 +1393,17 @@ a:hover {
 .stat-card {
   background: var(--bg-card);
   border: 1px solid var(--border-line);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: 14px;
+  padding: 15px 18px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .stat-header {
@@ -1403,6 +1411,7 @@ a:hover {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
+  gap: 8px;
 }
 
 .stat-label {
@@ -1414,6 +1423,21 @@ a:hover {
 .stat-icon-sm {
   font-size: 18px;
 }
+
+.stat-icon-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-icon-indigo { background: #eef2ff; color: #4338ca; }
+.stat-icon-sky { background: #e0f2fe; color: #0284c7; }
+.stat-icon-emerald { background: #dcfce7; color: #16a34a; }
+.stat-icon-amber { background: rgba(245, 158, 11, 0.18); color: #b45309; }
 
 .stat-value {
   font-size: 24px;
@@ -1435,6 +1459,33 @@ a:hover {
 
 .stat-highlight .stat-value {
   color: #b45309;
+}
+
+.dashboard-notice-card {
+  border-left: 4px solid var(--primary);
+}
+
+.dashboard-notice-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dashboard-notice-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: var(--primary);
+  border: 1px solid #bfdbfe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dashboard-notice-title-wrap h3 {
+  margin: 0;
 }
 
 /* CARD PANEL */
@@ -3579,6 +3630,7 @@ body:not(.app-logged-in) .mobile-bottom-nav {
   .mobile-nav-item {
     flex: 1;
     border: none;
+    outline: none;
     background: transparent;
     display: flex;
     flex-direction: column;
@@ -3592,6 +3644,10 @@ body:not(.app-logged-in) .mobile-bottom-nav {
     transition: all 0.2s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-nav-item:focus {
+    outline: none;
   }
 
   /* Glowing Accent Bar on Top of Active Item (Like reference) */

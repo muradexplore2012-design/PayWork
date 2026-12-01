@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=6.2">
+  <link rel="stylesheet" href="css/style.css?v=6.3">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -585,7 +585,11 @@
             <div class="stat-card">
               <div class="stat-header">
                 <span class="stat-label">আজকের জমা</span>
-                <span class="stat-icon-sm">📝</span>
+                <span class="stat-icon-box stat-icon-indigo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </span>
               </div>
               <strong class="stat-value" id="todayCount">০ / ১০</strong>
               <span class="stat-desc">দৈনিক সীমা ১০টি</span>
@@ -593,7 +597,11 @@
             <div class="stat-card">
               <div class="stat-header">
                 <span class="stat-label">সর্বমোট জমা</span>
-                <span class="stat-icon-sm">🌐</span>
+                <span class="stat-icon-box stat-icon-sky">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                  </svg>
+                </span>
               </div>
               <strong class="stat-value" id="totalCount">০</strong>
               <span class="stat-desc">লাইভ ক্লাউড ডাটা</span>
@@ -601,7 +609,11 @@
             <div class="stat-card">
               <div class="stat-header">
                 <span class="stat-label">পর্যালোচনা সম্পন্ন</span>
-                <span class="stat-icon-sm">✅</span>
+                <span class="stat-icon-box stat-icon-emerald">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </span>
               </div>
               <strong class="stat-value" id="doneCount">০</strong>
               <span class="stat-desc">সফলভাবে পর্যালোচিত</span>
@@ -609,7 +621,11 @@
             <div class="stat-card stat-highlight">
               <div class="stat-header">
                 <span class="stat-label">রেফার আয়</span>
-                <span class="stat-icon-sm">💰</span>
+                <span class="stat-icon-box stat-icon-amber">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/><path d="M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2m0 8v2"/>
+                  </svg>
+                </span>
               </div>
               <strong class="stat-value" id="homeRefBalance">৳০</strong>
               <span class="stat-desc" id="homeRefCount">মোট রেফার: ০ জন</span>
@@ -617,9 +633,16 @@
           </div>
 
           <!-- Activity Panel -->
-          <div class="card-panel">
-            <div class="panel-header">
-              <h3>দৈনিক নির্দেশনা ও নোটিশ</h3>
+          <div class="card-panel dashboard-notice-card">
+            <div class="panel-header" style="align-items: center; margin-bottom: 10px;">
+              <div class="dashboard-notice-title-wrap">
+                <span class="dashboard-notice-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+                  </svg>
+                </span>
+                <h3>দৈনিক নির্দেশনা ও নোটিশ</h3>
+              </div>
               <span class="badge-tag">নিয়মাবলী</span>
             </div>
             <p class="panel-desc" id="dailyNoticeText">
@@ -1609,6 +1632,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=6.2"></script>
+  <script src="js/app.js?v=6.3"></script>
 </body>
 </html>
