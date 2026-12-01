@@ -1387,25 +1387,31 @@ function renderProfiles() {
     const isOpened = openedFollowMap[p.id];
     const isGloballyFinished = p.reviewed === true || p.completed === true;
 
+    const checkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const followSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`;
+    const tiktokSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/></svg>`;
+
     let actionBtn = '';
     if (isFollowedByMe) {
-      actionBtn = '<span class="done-badge">Done ✅</span>';
+      actionBtn = `<span class="done-badge">${checkSvg}<span>Done</span></span>`;
     } else if (isGloballyFinished) {
-      actionBtn = '<span class="done-badge" style="background:#e0f2fe; color:#0369a1;">সম্পন্ন ✅</span>';
+      actionBtn = `<span class="done-badge done-badge-finished">${checkSvg}<span>সম্পন্ন</span></span>`;
     } else if (isOpened) {
-      actionBtn = `<button class="btn-done-mark" onclick="markReviewed('${p.id}')">Done ✅ নিশ্চিত করুন</button>`;
+      actionBtn = `<button type="button" class="btn-done-mark" onclick="markReviewed('${p.id}')">${checkSvg}<span>Done নিশ্চিত করুন</span></button>`;
     } else {
-      actionBtn = `<button class="btn-follow" onclick="followProfile('${p.id}', '${escapeHtml(p.handle)}')">Follow করুন</button>`;
+      actionBtn = `<button type="button" class="btn-follow" onclick="followProfile('${p.id}', '${escapeHtml(p.handle)}')">${followSvg}<span>Follow করুন</span></button>`;
     }
 
     return `
       <div class="profile-card">
-        <div class="profile-meta">
-          <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
-            <span>♪</span>
-            <span>@${escapeHtml(p.handle)}</span>
-          </a>
-          <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day || 'আজকে')}</span>
+        <div class="profile-card-left">
+          <div class="profile-tiktok-badge">${tiktokSvg}</div>
+          <div class="profile-meta">
+            <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
+              <span>@${escapeHtml(p.handle)}</span>
+            </a>
+            <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day || 'আজকে')}</span>
+          </div>
         </div>
         <div class="profile-actions">
           ${actionBtn}
