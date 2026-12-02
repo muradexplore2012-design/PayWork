@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=7.7">
+  <link rel="stylesheet" href="css/style.css?v=7.8">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,21 +86,26 @@
           </div>
           <div class="withdraw-official-box">
             <div class="withdraw-official-top">
-              <span class="withdraw-official-label">অফিসিয়াল পেমেন্ট ও হেল্পলাইন:</span>
+              <span class="withdraw-official-label">অফিসিয়াল পেমেন্ট নম্বরসমূহ:</span>
               <div class="withdraw-method-pills">
                 <span class="pay-pill pay-bkash">বিকাশ</span>
                 <span class="pay-pill pay-nagad">নগদ</span>
                 <span class="pay-pill pay-rocket">রকেট</span>
               </div>
             </div>
-            <div class="withdraw-official-num-row">
-              <strong id="withdrawOfficialNum" class="withdraw-official-num">01602617335</strong>
-              <button type="button" class="withdraw-copy-num-btn" id="withdrawCopyBtn" onclick="copyWithdrawOfficialNumber()">
-                <svg class="copy-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                </svg>
-                <span>কপি</span>
-              </button>
+            <div id="withdrawOfficialNumbersList" class="withdraw-official-numbers-list">
+              <div class="withdraw-official-num-row">
+                <div class="withdraw-num-left">
+                  <span class="pay-pill pay-bkash">বিকাশ</span>
+                  <strong class="withdraw-official-num">01602617335</strong>
+                </div>
+                <button type="button" class="withdraw-copy-num-btn" onclick="copyWithdrawNumberItem('01602617335', this)">
+                  <svg class="copy-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span>কপি</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1842,12 +1847,19 @@
                     <div class="field">
                       <label for="setHelpPhone">সাপোর্ট হোয়াটসঅ্যাপ / হেল্পলাইন নম্বর</label>
                       <input id="setHelpPhone" type="text" placeholder="যেমন: 01602617335" value="01602617335">
+                      <span class="setting-field-hint">শুধুমাত্র এই নম্বরটি WhatsApp সাপোর্ট ও WhatsApp উইথড্র লিংকের সাথে সংযুক্ত থাকবে।</span>
                     </div>
 
                     <div class="field">
-                      <label for="setWithdrawPhone">অফিসিয়াল উইথড্র নম্বর (বিকাশ / নগদ / রকেট)</label>
-                      <input id="setWithdrawPhone" type="text" placeholder="যেমন: 01602617335" value="01602617335">
-                      <span class="setting-field-hint">এই নম্বরটি টাকা উত্তোলন (Withdraw) ফর্মে এবং সরাসরি WhatsApp উইথড্র লিংকে দেখাবে।</span>
+                      <div class="setting-wd-label-row">
+                        <label>অফিসিয়াল পেমেন্ট নম্বরসমূহ (বিকাশ / নগদ / রকেট)</label>
+                        <button type="button" class="setting-add-num-btn" onclick="addWithdrawNumberSettingRow()">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                          <span>নম্বর যোগ করুন</span>
+                        </button>
+                      </div>
+                      <div id="setWithdrawNumbersList" class="setting-wd-numbers-list"></div>
+                      <span class="setting-field-hint">এখানে দেওয়া নম্বরগুলো শুধু টাকা উত্তোলন (Withdraw) ফর্মে পেমেন্ট নম্বর হিসেবে দেখাবে (WhatsApp-এ লিংক হবে না)।</span>
                     </div>
                   </div>
                 </div>
@@ -2246,6 +2258,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=7.7"></script>
+  <script src="js/app.js?v=7.8"></script>
 </body>
 </html>
