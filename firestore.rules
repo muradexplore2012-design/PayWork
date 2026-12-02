@@ -112,5 +112,19 @@ service cloud.firestore {
       allow update, delete: if isAnyAdmin();
     }
 
+    // ==========================================
+    // 5. DEPOSITS COLLECTION (টাকা ডিপোজিট রিকোয়েস্ট)
+    // ==========================================
+    match /deposits/{depositId} {
+      // সদস্য নিজের ডিপোজিট রিকোয়েস্ট দেখতে পারবে এবং এডমিন সব দেখতে পারবে
+      allow read: if isAuthenticated() && (isAnyAdmin() || resource.data.uid == request.auth.uid);
+
+      // সদস্য নিজের নামে ডিপোজিট রিকোয়েস্ট পাঠাতে পারবে
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+
+      // শুধুমাত্র এডমিন ডিপোজিট স্ট্যাটাস আপডেট বা ডিলিট করতে পারবে
+      allow update, delete: if isAnyAdmin();
+    }
+
   }
 }

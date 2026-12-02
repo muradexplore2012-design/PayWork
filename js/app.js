@@ -954,6 +954,7 @@ auth.onAuthStateChanged(async (fbUser) => {
     allUsersCache = [];
     openedFollowMap = {};
     if (typeof allWithdrawalsCache !== 'undefined') allWithdrawalsCache = [];
+    if (typeof allDepositsCache !== 'undefined') allDepositsCache = [];
     if (typeof allAdminPostsCache !== 'undefined') allAdminPostsCache = [];
     if (livePostsUnsubscribe) {
       livePostsUnsubscribe();
@@ -1211,6 +1212,11 @@ function goBack() {
     closeWithdrawModal();
     return;
   }
+  const depositModal = $('depositModal');
+  if (depositModal && !depositModal.classList.contains('hidden')) {
+    closeDepositModal();
+    return;
+  }
   const balanceModal = $('balanceModal');
   if (balanceModal && !balanceModal.classList.contains('hidden')) {
     closeBalanceModal();
@@ -1229,6 +1235,11 @@ window.addEventListener('popstate', (e) => {
   const withdrawModal = $('withdrawModal');
   if (withdrawModal && !withdrawModal.classList.contains('hidden')) {
     closeWithdrawModal();
+    return;
+  }
+  const depositModal = $('depositModal');
+  if (depositModal && !depositModal.classList.contains('hidden')) {
+    closeDepositModal();
     return;
   }
   const balanceModal = $('balanceModal');
@@ -1783,6 +1794,85 @@ async function submitWithdrawalRequest() {
   }
 }
 
+// Open Member Deposit Modal
+function openDepositModal() {
+  const modal = $('depositModal');
+  if (modal) {
+    const totalBal = currentUserData ? (currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0)) : 0;
+    if ($('depositAvailBalance')) $('depositAvailBalance').textContent = `৳${bn(totalBal)}`;
+    modal.classList.remove('hidden');
+    try { history.pushState({ modal: 'deposit' }, '', '#deposit'); } catch (e) {}
+  }
+}
+
+// Close Member Deposit Modal
+function closeDepositModal() {
+  const modal = $('depositModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+// Select Deposit Payment Method Pill
+function selectDepositMethod(method, btn) {
+  const selectEl = $('depositMethod');
+  if (selectEl) selectEl.value = method;
+  document.querySelectorAll('#depositMethodSelector .method-choice-btn').forEach(el => {
+    el.classList.toggle('active', el === btn || el.dataset.method === method);
+  });
+}
+
+// Submit Member Deposit Request
+async function submitDepositRequest() {
+  if (!currentFirebaseUser || !currentUserData) {
+    showToast('ডিপোজিট করতে আগে লগইন করুন।', 'error');
+    return;
+  }
+  const amountInput = $('depositAmount');
+  const senderInput = $('depositSenderNumber');
+  const trxInput = $('depositTrxId');
+  const methodInput = $('depositMethod');
+
+  const amount = parseFloat(amountInput ? amountInput.value : 0);
+  const method = methodInput ? methodInput.value : 'bKash';
+  const senderNumber = senderInput ? senderInput.value.trim() : '';
+  const trxId = trxInput ? trxInput.value.trim() : '';
+
+  if (isNaN(amount) || amount < 10) {
+    showToast('সর্বনিম্ন ডিপোজিট পরিমাণ ১০ টাকা।', 'error');
+    return;
+  }
+  if (!/^01[3-9]\d{8}$/.test(senderNumber)) {
+    showToast('যে নম্বর থেকে টাকা পাঠিয়েছেন, সেই সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।', 'error');
+    return;
+  }
+  if (trxId.length < 4) {
+    showToast('সঠিক ট্রানজেকশন আইডি (TrxID) লিখুন।', 'error');
+    return;
+  }
+
+  try {
+    await db.collection('deposits').add({
+      uid: currentFirebaseUser.uid,
+      name: currentUserData.name || currentFirebaseUser.displayName || 'Member',
+      email: currentUserData.email || currentFirebaseUser.email,
+      amount: amount,
+      method: method,
+      senderNumber: senderNumber,
+      trxId: trxId,
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    closeDepositModal();
+    showToast(`৳${bn(amount)} ডিপোজিট রিকোয়েস্ট পাঠানো হয়েছে! যাচাই শেষে ব্যালেন্সে যোগ হবে।`, 'success');
+    if (amountInput) amountInput.value = '';
+    if (senderInput) senderInput.value = '';
+    if (trxInput) trxInput.value = '';
+  } catch (err) {
+    console.error('Deposit error:', err);
+    showToast('ডিপোজিট রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
 // Select Withdraw Payment Method Pill
 function selectWithdrawMethod(method, btn) {
   const selectEl = $('withdrawMethod');
@@ -1792,7 +1882,7 @@ function selectWithdrawMethod(method, btn) {
   });
 }
 
-// Copy Official Payment Number item in Withdraw Modal (no WhatsApp link)
+// Copy Official Payment Number item in Deposit Modal (no WhatsApp link)
 function copyWithdrawNumberItem(num, btnEl) {
   const cleanNum = (num || '').trim();
   if (!cleanNum) return;
@@ -1834,6 +1924,8 @@ function openHelplineWhatsapp(topic = '') {
   let msg = 'আসসালামু আলাইকুম, আমি PayWork সাপোর্ট টিমের সাথে যোগাযোগ করতে চাই।';
   if (topic === 'উইথড্র') {
     msg = 'আসসালামু আলাইকুম, আমি PayWork থেকে টাকা উত্তোলন (Withdraw) সংক্রান্ত বিষয়ে সহায়তা চাই।';
+  } else if (topic === 'ডিপোজিট') {
+    msg = 'আসসালামু আলাইকুম, আমি PayWork-এ টাকা ডিপোজিট (Deposit) সংক্রান্ত বিষয়ে সহায়তা চাই।';
   } else if (topic === 'টাস্ক') {
     msg = 'আসসালামু আলাইকুম, আমি PayWork কাজ বা আপলোড সংক্রান্ত বিষয়ে সহায়তা চাই।';
   } else if (topic === 'রেফার') {
@@ -2098,9 +2190,11 @@ function shareTelegram() {
 // 9. ADMIN PANEL (DEDICATED SUPER ADMIN & MANAGER CONSOLE)
 // =========================================================
 let allWithdrawalsCache = [];
+let allDepositsCache = [];
 let allAdminPostsCache = [];
 let adminUserFilter = 'all';
 let adminWithdrawFilter = 'all';
+let adminDepositFilter = 'all';
 
 function isAdminRole(role) {
   return role === 'super_admin' || role === 'manager_admin';
@@ -2123,7 +2217,7 @@ function closePermissionDeniedModal() {
 }
 
 function switchAdminSubTab(subTab, saveState = true) {
-  const validTabs = ['overview', 'users', 'withdrawals', 'posts', 'team', 'settings'];
+  const validTabs = ['overview', 'users', 'withdrawals', 'deposits', 'posts', 'team', 'settings'];
   if (!validTabs.includes(subTab)) subTab = 'overview';
 
   // Manager Admin sees Settings option, but clicking it shows an "অনুমতি নেই" popup
@@ -2159,6 +2253,7 @@ function switchAdminSubTab(subTab, saveState = true) {
     overview: { title: 'এডমিন ওভারভিউ', sub: 'প্ল্যাটফর্মের লাইভ পরিসংখ্যান ও সাম্প্রতিক কার্যক্রম' },
     users: { title: 'সদস্য ও ব্যালেন্স', sub: 'সকল নিবন্ধিত সদস্য পরিচালনা এবং ব্যালেন্স যোগ/কর্তন' },
     withdrawals: { title: 'উইথড্র রিকোয়েস্ট', sub: 'সদস্যদের বিকাশ, নগদ ও রকেট পেমেন্ট যাচাই ও পরিশোধ' },
+    deposits: { title: 'ডিপোজিট রিকোয়েস্ট', sub: 'সদস্যদের ডিপোজিট TrxID যাচাই করে ব্যালেন্সে যোগ করুন' },
     posts: { title: 'পোস্ট মডারেশন', sub: 'সদস্যদের জমা দেওয়া TikTok প্রোফাইল তদারকি ও মডারেশন' },
     team: { title: 'এডমিন রোস্টার', sub: 'সুপার এডমিন ও ম্যানেজার এডমিন টিম তালিকা' },
     settings: { title: 'ওয়েবসাইট সেটিংস', sub: 'ব্র্যান্ডিং, কাজের সীমা, বোনাস ও নোটিশ কনফিগারেশন' }
@@ -2178,6 +2273,7 @@ async function refreshAllAdminData() {
   await Promise.all([
     loadAllUsersForAdmin(),
     loadAllWithdrawalsForAdmin(),
+    loadAllDepositsForAdmin(),
     loadAllPostsForAdmin()
   ]);
   renderAdminOverview();
@@ -2209,6 +2305,13 @@ function renderAdminOverview() {
   if (pill) {
     pill.textContent = bn(pendingWithdrawals.length);
     pill.classList.toggle('hidden', pendingWithdrawals.length === 0);
+  }
+
+  const pendingDeposits = allDepositsCache.filter(d => (d.status || 'pending') === 'pending');
+  const depositPill = $('adminPendingDepositCountPill');
+  if (depositPill) {
+    depositPill.textContent = bn(pendingDeposits.length);
+    depositPill.classList.toggle('hidden', pendingDeposits.length === 0);
   }
 
   // Overview mini list: Pending Withdrawals (top 4)
@@ -2577,6 +2680,184 @@ async function deleteWithdrawalByAdmin(withdrawId, status) {
   }
 }
 
+// =========================================================
+// ADMIN DEPOSITS MANAGEMENT
+// =========================================================
+function setAdminDepositFilter(filter, btnEl) {
+  adminDepositFilter = filter;
+  if (btnEl) {
+    document.querySelectorAll('#adminDepositFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+  renderAdminDepositsTable();
+}
+
+async function loadAllDepositsForAdmin() {
+  const tableBody = $('adminDepositsTableBody');
+  if (tableBody && !allDepositsCache.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">ডিপোজিট রিকোয়েস্ট লোড হচ্ছে...</td></tr>';
+  }
+
+  try {
+    const snap = await db.collection('deposits').orderBy('createdAt', 'desc').get();
+    allDepositsCache = [];
+    snap.forEach(doc => {
+      allDepositsCache.push({ id: doc.id, ...doc.data() });
+    });
+    renderAdminDepositsTable();
+    renderAdminOverview();
+  } catch (err) {
+    console.error('Error fetching deposits:', err);
+    if (tableBody) {
+      tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">ডিপোজিট লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+}
+
+function renderAdminDepositsTable() {
+  const tableBody = $('adminDepositsTableBody');
+  const countBadge = $('adminDepositCountBadge');
+  if (!tableBody) return;
+
+  let list = allDepositsCache;
+  if (adminDepositFilter !== 'all') {
+    list = list.filter(d => (d.status || 'pending') === adminDepositFilter);
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `মোট ডিপোজিট: ${bn(list.length)}`;
+  }
+
+  if (!list.length) {
+    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color:var(--text-muted);">এই তালিকায় কোনো ডিপোজিট রিকোয়েস্ট নেই।</td></tr>';
+    return;
+  }
+
+  const canManageDeposits = currentUserData && isAdminRole(currentUserData.role);
+  const deleteIconSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
+  tableBody.innerHTML = list.map(d => {
+    const status = d.status || 'pending';
+    let statusBadge = '<span class="wd-status-badge wd-pending">অপেক্ষমাণ</span>';
+    if (status === 'approved') statusBadge = '<span class="wd-status-badge wd-paid">অনুমোদিত</span>';
+    if (status === 'rejected') statusBadge = '<span class="wd-status-badge wd-rejected">বাতিল</span>';
+
+    const methodLower = (d.method || 'bKash').toLowerCase();
+    const methodClass = methodLower.includes('nagad') ? 'pay-nagad' : (methodLower.includes('rocket') ? 'pay-rocket' : 'pay-bkash');
+
+    let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">সম্পন্ন</span>';
+    if (canManageDeposits && status === 'pending') {
+      actionsHtml = `
+        <div class="wd-action-group">
+          <button class="admin-action-btn btn-wd-pay" onclick="updateDepositStatus('${d.id}', 'approved', '${d.uid || ''}', ${Number(d.amount || 0)})">✓ অনুমোদন</button>
+          <button class="admin-action-btn btn-del-post" onclick="updateDepositStatus('${d.id}', 'rejected', '${d.uid || ''}', ${Number(d.amount || 0)})">✕ বাতিল</button>
+          <button class="admin-action-btn btn-del-post wd-del-btn" title="রিকোয়েস্ট মুছে ফেলুন" onclick="deleteDepositByAdmin('${d.id}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
+        </div>
+      `;
+    } else if (canManageDeposits) {
+      actionsHtml = `
+        <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteDepositByAdmin('${d.id}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
+      `;
+    } else if (!canManageDeposits && status === 'pending') {
+      actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">শুধু এডমিন</span>';
+    }
+
+    return `
+      <tr>
+        <td data-label="সদস্য">
+          <div class="admin-cell-val">
+            <strong>${escapeHtml(d.name || 'Member')}</strong>
+            <small style="display:block; color:var(--text-muted)">${escapeHtml(d.email || '—')}</small>
+          </div>
+        </td>
+        <td data-label="মেথড ও TrxID">
+          <div class="admin-cell-val">
+            <span class="pay-pill ${methodClass}">${escapeHtml(d.method || 'bKash')}</span>
+            <div class="admin-wd-num-row">
+              <strong>${escapeHtml(d.senderNumber || '—')}</strong>
+              <button type="button" class="withdraw-copy-num-btn" onclick="copyTextValue('${escapeHtml(d.trxId || d.senderNumber || '')}')">কপি</button>
+            </div>
+            <small style="display:block; color:var(--text-muted); margin-top:2px;">TrxID: <code>${escapeHtml(d.trxId || '—')}</code></small>
+          </div>
+        </td>
+        <td data-label="পরিমাণ"><strong style="color:var(--success); font-size:15px;">৳${bn(d.amount || 0)}</strong></td>
+        <td data-label="তারিখ" class="admin-td-nowrap">${formatDate(d.createdAt)}</td>
+        <td data-label="অবস্থা">${statusBadge}</td>
+        <td data-label="একশন" class="admin-td-actions">${actionsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function updateDepositStatus(depositId, newStatus, uid, amount) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('ডিপোজিট স্ট্যাটাস পরিবর্তন করার অনুমতি আপনার নেই।');
+    return;
+  }
+
+  const confirmMsg = newStatus === 'approved'
+    ? `আপনি কি নিশ্চিত যে TrxID যাচাই করেছেন এবং সদস্যের ব্যালেন্সে ৳${bn(amount)} যোগ করতে চান?`
+    : `আপনি কি ৳${bn(amount)} ডিপোজিট রিকোয়েস্টটি বাতিল করতে চান?`;
+
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    const depRef = db.collection('deposits').doc(depositId);
+    const depSnap = await depRef.get();
+    if (!depSnap.exists) {
+      showToast('ডিপোজিট রিকোয়েস্ট পাওয়া যায়নি।', 'error');
+      return;
+    }
+    const prevStatus = depSnap.data().status || 'pending';
+    if (prevStatus !== 'pending') {
+      showToast('এই ডিপোজিট রিকোয়েস্টটি ইতিমধ্যেই প্রক্রিয়াকৃত হয়েছে।', 'info');
+      await loadAllDepositsForAdmin();
+      return;
+    }
+
+    await depRef.update({
+      status: newStatus,
+      processedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      processedBy: currentFirebaseUser ? currentFirebaseUser.email : 'admin'
+    });
+
+    if (newStatus === 'approved' && uid && amount > 0) {
+      const userRef = db.collection('users').doc(uid);
+      const userSnap = await userRef.get();
+      if (userSnap.exists) {
+        const uData = userSnap.data();
+        const curBal = uData.balance !== undefined ? uData.balance : (uData.referralBalance || 0);
+        const updatedBal = curBal + amount;
+        await userRef.update({ balance: updatedBal, referralBalance: updatedBal });
+      }
+    }
+
+    showToast(newStatus === 'approved' ? `ডিপোজিট অনুমোদিত! ৳${bn(amount)} ব্যালেন্সে যোগ হয়েছে।` : 'ডিপোজিট রিকোয়েস্ট বাতিল করা হয়েছে।', 'success');
+    await refreshAllAdminData();
+  } catch (err) {
+    console.error('Deposit update error:', err);
+    showToast('ডিপোজিট আপডেট করতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
+async function deleteDepositByAdmin(depositId) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('ডিপোজিট রিকোয়েস্ট মুছে ফেলার অনুমতি আপনার নেই।');
+    return;
+  }
+
+  if (!confirm('আপনি কি নিশ্চিত যে এই ডিপোজিট রিকোয়েস্টটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+
+  try {
+    await db.collection('deposits').doc(depositId).delete();
+    showToast('ডিপোজিট রিকোয়েস্ট সফলভাবে মুছে ফেলা হয়েছে!', 'success');
+    await loadAllDepositsForAdmin();
+  } catch (err) {
+    console.error('Delete deposit error:', err);
+    showToast('ডিপোজিট মুছে ফেলতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
 // Load all posts for moderation
 async function loadAllPostsForAdmin() {
   const tableBody = $('adminPostsTableBody');
@@ -2807,13 +3088,11 @@ function getWithdrawNumbersFromSettings() {
 }
 
 function renderWithdrawModalOfficialNumbers(numbers) {
-  const container = $('withdrawOfficialNumbersList');
-  if (!container) return;
   const list = (Array.isArray(numbers) && numbers.length)
     ? numbers
     : defaultPlatformSettings.withdrawNumbers;
 
-  container.innerHTML = list.map(item => {
+  const html = list.map(item => {
     const method = item.method || 'বিকাশ';
     const number = item.number || '01602617335';
     const pillClass = getPayMethodPillClass(method);
@@ -2832,6 +3111,9 @@ function renderWithdrawModalOfficialNumbers(numbers) {
       </div>
     `;
   }).join('');
+
+  if ($('depositOfficialNumbersList')) $('depositOfficialNumbersList').innerHTML = html;
+  if ($('withdrawOfficialNumbersList')) $('withdrawOfficialNumbersList').innerHTML = html;
 }
 
 let currentPlatformSettings = { ...defaultPlatformSettings };
@@ -3031,6 +3313,7 @@ function applyPlatformSettings(settings) {
     $('helpPageWhatsAppBtn').href = `https://wa.me/88${clean}`;
   }
   if ($('withdrawWaNumDisplay')) $('withdrawWaNumDisplay').textContent = window.payworkHelplineNumber;
+  if ($('depositWaNumDisplay')) $('depositWaNumDisplay').textContent = window.payworkHelplineNumber;
   renderWithdrawModalOfficialNumbers(withdrawNumbers);
 
   // 7. Update Footer Texts
