@@ -2145,9 +2145,9 @@ function renderAdminOverview() {
 
   if ($('adminStatTotalUsers')) $('adminStatTotalUsers').textContent = bn(totalUsers);
   if ($('adminStatPendingWithdrawals')) $('adminStatPendingWithdrawals').textContent = bn(pendingWithdrawals.length);
-  if ($('adminStatPendingAmount')) $('adminStatPendingAmount').textContent = `মোট দাবি: ৳${bn(pendingAmount)} →`;
+  if ($('adminStatPendingAmount')) $('adminStatPendingAmount').textContent = `মোট দাবি: ৳${bn(pendingAmount)}`;
   if ($('adminStatTotalPosts')) $('adminStatTotalPosts').textContent = bn(totalPosts);
-  if ($('adminStatTodayPosts')) $('adminStatTodayPosts').textContent = `আজকের জমা: ${bn(todayPosts)}টি →`;
+  if ($('adminStatTodayPosts')) $('adminStatTodayPosts').textContent = `আজকের জমা: ${bn(todayPosts)}টি`;
   if ($('adminStatTotalBalance')) $('adminStatTotalBalance').textContent = `৳${bn(totalBalance)}`;
 
   // Pending count pill in Admin Sidebar
@@ -2161,20 +2161,34 @@ function renderAdminOverview() {
   const pendingListEl = $('adminOverviewPendingWithdrawals');
   if (pendingListEl) {
     if (!pendingWithdrawals.length) {
-      pendingListEl.innerHTML = '<p class="empty-text">বর্তমানে কোনো পেন্ডিং উইথড্র রিকোয়েস্ট নেই।</p>';
+      pendingListEl.innerHTML = `
+        <div class="admin-empty-state">
+          <div class="admin-empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <p class="admin-empty-title">সব পেমেন্ট ক্লিয়ার আছে</p>
+          <span class="admin-empty-sub">বর্তমানে কোনো পেন্ডিং উইথড্র রিকোয়েস্ট নেই।</span>
+        </div>
+      `;
     } else {
-      pendingListEl.innerHTML = pendingWithdrawals.slice(0, 4).map(w => `
+      pendingListEl.innerHTML = pendingWithdrawals.slice(0, 4).map(w => {
+        const initial = escapeHtml((w.name || 'M').trim().charAt(0).toUpperCase());
+        return `
         <div class="admin-mini-item">
           <div class="admin-mini-left">
-            <strong>${escapeHtml(w.name || 'Member')}</strong>
-            <span>${escapeHtml(w.method || 'bKash')} • ${escapeHtml(w.number || '—')}</span>
+            <div class="admin-mini-avatar admin-mini-avatar-amber">${initial}</div>
+            <div class="admin-mini-meta">
+              <strong>${escapeHtml(w.name || 'Member')}</strong>
+              <span>${escapeHtml(w.method || 'bKash')} • ${escapeHtml(w.number || '—')}</span>
+            </div>
           </div>
           <div class="admin-mini-right">
             <strong class="admin-mini-amt">৳${bn(w.amount || 0)}</strong>
             <span class="wd-status-badge wd-pending">পেন্ডিং</span>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 
@@ -2182,7 +2196,15 @@ function renderAdminOverview() {
   const recentUsersEl = $('adminOverviewRecentUsers');
   if (recentUsersEl) {
     if (!allUsersCache.length) {
-      recentUsersEl.innerHTML = '<p class="empty-text">কোনো সদস্য পাওয়া যায়নি।</p>';
+      recentUsersEl.innerHTML = `
+        <div class="admin-empty-state">
+          <div class="admin-empty-icon admin-empty-icon-neutral">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <p class="admin-empty-title">কোনো সদস্য পাওয়া যায়নি</p>
+          <span class="admin-empty-sub">নতুন অ্যাকাউন্ট তৈরি হলে এখানে দেখা যাবে।</span>
+        </div>
+      `;
     } else {
       const sortedUsers = [...allUsersCache].sort((a, b) => {
         const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
@@ -2191,15 +2213,21 @@ function renderAdminOverview() {
       });
       recentUsersEl.innerHTML = sortedUsers.slice(0, 4).map(u => {
         const bal = u.balance !== undefined ? u.balance : (u.referralBalance || 0);
+        const initial = escapeHtml((u.name || u.username || 'U').trim().charAt(0).toUpperCase());
+        const roleClass = u.role === 'super_admin' ? 'role-tag-super' : (u.role === 'manager_admin' ? 'role-tag-manager' : 'role-tag-member');
+        const roleLabel = u.role === 'super_admin' ? 'Super Admin' : (u.role === 'manager_admin' ? 'Manager' : 'সদস্য');
         return `
           <div class="admin-mini-item">
             <div class="admin-mini-left">
-              <strong>${escapeHtml(u.name || '—')}</strong>
-              <span>@${escapeHtml(u.username || '—')} • ${escapeHtml(u.email || '—')}</span>
+              <div class="admin-mini-avatar">${initial}</div>
+              <div class="admin-mini-meta">
+                <strong>${escapeHtml(u.name || '—')}</strong>
+                <span>@${escapeHtml(u.username || '—')} • ${escapeHtml(u.email || '—')}</span>
+              </div>
             </div>
             <div class="admin-mini-right">
               <strong class="admin-mini-bal">৳${bn(bal)}</strong>
-              <span class="role-tag-member">${u.role === 'super_admin' ? 'Super Admin' : (u.role === 'manager_admin' ? 'Manager' : 'সদস্য')}</span>
+              <span class="${roleClass}">${roleLabel}</span>
             </div>
           </div>
         `;
