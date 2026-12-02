@@ -1052,12 +1052,12 @@ function enterApp() {
       if (drawerAdminIcon) drawerAdminIcon.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
       if (drawerAdminTitle) drawerAdminTitle.textContent = 'ম্যানেজার প্যানেল';
     }
-    if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
-    if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.add('hidden');
-    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.add('hidden');
+    if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
+    if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.remove('hidden');
+    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.remove('hidden');
     if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${shieldSvg}<span>ম্যানেজার কনসোল</span>`;
     if ($('adminSubSettings') && !$('adminSubSettings').classList.contains('hidden')) {
-      switchAdminSubTab('overview');
+      switchAdminSubTab('overview', false);
     }
   } else {
     if (roleBadge) roleBadge.textContent = 'সক্রিয় সদস্য';
@@ -2092,12 +2092,41 @@ let allAdminPostsCache = [];
 let adminUserFilter = 'all';
 let adminWithdrawFilter = 'all';
 
+function isAdminRole(role) {
+  return role === 'super_admin' || role === 'manager_admin';
+}
+
+function openPermissionDeniedModal(message = 'ওয়েবসাইট সেটিংস পরিবর্তন করার অনুমতি আপনার নেই। শুধুমাত্র সুপার এডমিন ওয়েবসাইট সেটিংস পরিবর্তন করতে পারবেন।') {
+  const modal = $('adminPermissionModal');
+  const msgEl = $('permModalMessage');
+  if (msgEl) msgEl.textContent = message;
+  if (modal) {
+    modal.classList.remove('hidden');
+  } else {
+    showToast(message, 'error');
+  }
+}
+
+function closePermissionDeniedModal() {
+  const modal = $('adminPermissionModal');
+  if (modal) modal.classList.add('hidden');
+}
+
 function switchAdminSubTab(subTab, saveState = true) {
   const validTabs = ['overview', 'users', 'withdrawals', 'posts', 'team', 'settings'];
   if (!validTabs.includes(subTab)) subTab = 'overview';
 
-  // Prevent manager_admin from accessing super_admin-only settings tab
+  // Manager Admin sees Settings option, but clicking it shows an "অনুমতি নেই" popup
   if (subTab === 'settings' && (!currentUserData || currentUserData.role !== 'super_admin')) {
+    if (saveState) {
+      openPermissionDeniedModal('ওয়েবসাইট সেটিংস পরিবর্তন করার অনুমতি আপনার নেই। শুধুমাত্র সুপার এডমিন এটি পরিবর্তন করতে পারবেন।');
+      const hasVisiblePane = validTabs.some(t => {
+        if (t === 'settings') return false;
+        const p = $(`adminSub${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        return p && !p.classList.contains('hidden');
+      });
+      if (hasVisiblePane) return;
+    }
     subTab = 'overview';
   }
 
@@ -2264,7 +2293,7 @@ function setAdminUserFilter(filter, btnEl) {
 async function loadAllUsersForAdmin() {
   const tableBody = $('adminUsersTableBody');
   if (tableBody && !allUsersCache.length) {
-    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">ডাটাবেস থেকে সকল ব্যবহারকারী লোড হচ্ছে...</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">ডাটাবেস থেকে সকল ব্যবহারকারী লোড হচ্ছে...</td></tr>';
   }
 
   try {
@@ -2279,7 +2308,7 @@ async function loadAllUsersForAdmin() {
   } catch (err) {
     console.error('Error fetching admin users:', err);
     if (tableBody) {
-      tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">ব্যবহারকারী লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+      tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--danger); padding:20px;">ব্যবহারকারী লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
     }
   }
 }
@@ -2290,24 +2319,22 @@ function renderAdminUsersTable(users) {
   if (!tableBody) return;
 
   if (!users.length) {
-    tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">কোনো ব্যবহারকারী পাওয়া যায়নি।</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 20px;">কোনো ব্যবহারকারী পাওয়া যায়নি।</td></tr>';
     return;
   }
 
-  const isSuperAdmin = currentUserData && currentUserData.role === 'super_admin';
+  const canManageUsers = currentUserData && isAdminRole(currentUserData.role);
 
   tableBody.innerHTML = users.map(u => {
-    let roleBadge = '<span class="role-tag-member">সদস্য</span>';
-    if (u.role === 'super_admin') roleBadge = '<span class="role-tag-super">Super Admin</span>';
-    if (u.role === 'manager_admin') roleBadge = '<span class="role-tag-manager">Manager</span>';
-
     const userBal = u.balance !== undefined ? u.balance : (u.referralBalance || 0);
+    const phoneStr = (u.phone || '').trim();
+    const refCount = Array.isArray(u.referrals) ? u.referrals.length : 0;
 
-    const balanceAction = isSuperAdmin ? `
+    const balanceAction = canManageUsers ? `
       <button class="admin-action-btn btn-edit-balance" onclick="openBalanceModal('${u.id}', '${escapeHtml(u.name || u.email)}', ${userBal})">
         টাকা যোগ/কর্তন
       </button>
-    ` : '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
+    ` : '<span style="color:var(--text-muted); font-size:11px;">অনুমতি নেই</span>';
 
     return `
       <tr>
@@ -2320,17 +2347,16 @@ function renderAdminUsersTable(users) {
         <td data-label="যোগাযোগ">
           <div class="admin-cell-val">
             <div>${escapeHtml(u.email || '—')}</div>
-            <small style="color:var(--text-muted)">${escapeHtml(u.phone || '—')}</small>
+            ${phoneStr ? `<small style="color:var(--text-muted)">${escapeHtml(phoneStr)}</small>` : ''}
           </div>
         </td>
-        <td data-label="রোল">${roleBadge}</td>
         <td data-label="রেফারেন্স">
           <div class="admin-cell-val">
             <code>${escapeHtml(u.referralCode || '—')}</code>
-            <small style="display:block; color:var(--text-muted)">রেফার: ${bn(Array.isArray(u.referrals) ? u.referrals.length : 0)} জন</small>
+            <small style="color:var(--text-muted); margin-left:4px;">(${bn(refCount)} জন)</small>
           </div>
         </td>
-        <td data-label="ব্যালেন্স"><strong style="color:var(--primary); font-size:14px;">৳${bn(userBal)}</strong></td>
+        <td data-label="ব্যালেন্স"><strong style="color:var(--primary); font-size:13.5px;">৳${bn(userBal)}</strong></td>
         <td data-label="একশন" class="admin-td-actions">${balanceAction}</td>
       </tr>
     `;
@@ -2425,7 +2451,7 @@ function renderAdminWithdrawalsTable() {
     return;
   }
 
-  const isSuperAdmin = currentUserData && currentUserData.role === 'super_admin';
+  const canManageWithdrawals = currentUserData && isAdminRole(currentUserData.role);
 
   tableBody.innerHTML = list.map(w => {
     const status = w.status || 'pending';
@@ -2438,7 +2464,7 @@ function renderAdminWithdrawalsTable() {
 
     const deleteIconSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
     let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">সম্পন্ন</span>';
-    if (isSuperAdmin && status === 'pending') {
+    if (canManageWithdrawals && status === 'pending') {
       actionsHtml = `
         <div class="wd-action-group">
           <button class="admin-action-btn btn-wd-pay" onclick="updateWithdrawalStatus('${w.id}', 'paid', '${w.uid || ''}', ${Number(w.amount || 0)})">✓ পেইড</button>
@@ -2446,12 +2472,12 @@ function renderAdminWithdrawalsTable() {
           <button class="admin-action-btn btn-del-post wd-del-btn" title="রিকোয়েস্ট মুছে ফেলুন" onclick="deleteWithdrawalByAdmin('${w.id}', '${escapeHtml(status)}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
         </div>
       `;
-    } else if (isSuperAdmin) {
+    } else if (canManageWithdrawals) {
       actionsHtml = `
         <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteWithdrawalByAdmin('${w.id}', '${escapeHtml(status)}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
       `;
-    } else if (!isSuperAdmin && status === 'pending') {
-      actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
+    } else if (!canManageWithdrawals && status === 'pending') {
+      actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">অনুমতি নেই</span>';
     }
 
     return `
@@ -2481,8 +2507,8 @@ function renderAdminWithdrawalsTable() {
 }
 
 async function updateWithdrawalStatus(withdrawId, newStatus, uid, amount) {
-  if (!currentUserData || currentUserData.role !== 'super_admin') {
-    showToast('শুধুমাত্র সুপার এডমিন উইথড্র স্ট্যাটাস পরিবর্তন করতে পারবেন।', 'error');
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('উইথড্র স্ট্যাটাস পরিবর্তন করার অনুমতি আপনার নেই।');
     return;
   }
 
@@ -2496,7 +2522,7 @@ async function updateWithdrawalStatus(withdrawId, newStatus, uid, amount) {
     await db.collection('withdrawals').doc(withdrawId).update({
       status: newStatus,
       processedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      processedBy: currentFirebaseUser ? currentFirebaseUser.email : 'super_admin'
+      processedBy: currentFirebaseUser ? currentFirebaseUser.email : currentUserData.role
     });
 
     // Refund balance to user if rejected
@@ -2520,8 +2546,8 @@ async function updateWithdrawalStatus(withdrawId, newStatus, uid, amount) {
 }
 
 async function deleteWithdrawalByAdmin(withdrawId, status) {
-  if (!currentUserData || currentUserData.role !== 'super_admin') {
-    showToast('শুধুমাত্র সুপার এডমিন উইথড্র রিকোয়েস্ট মুছে ফেলতে পারবেন।', 'error');
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('উইথড্র রিকোয়েস্ট মুছে ফেলার অনুমতি আপনার নেই।');
     return;
   }
 
@@ -2601,6 +2627,11 @@ function filterAdminPosts() {
 
 // Delete post by admin
 async function deletePostByAdmin(postId) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('পোস্ট মুছে ফেলার অনুমতি আপনার নেই।');
+    return;
+  }
+
   if (!confirm('আপনি কি নিশ্চিত যে এই পোস্টটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
 
   try {
@@ -2613,8 +2644,12 @@ async function deletePostByAdmin(postId) {
   }
 }
 
-// Open Balance Adjust Modal (Super Admin)
+// Open Balance Adjust Modal (Super Admin & Manager Admin)
 function openBalanceModal(uid, name, currentBalance) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('সদস্যদের ব্যালেন্স পরিবর্তন করার অনুমতি আপনার নেই।');
+    return;
+  }
   $('modalTargetUid').value = uid;
   $('modalUserTitle').textContent = `${name}-এর ব্যালেন্স পরিবর্তন`;
   $('modalUserSub').textContent = `বর্তমান ব্যালেন্স: ৳${bn(currentBalance)}`;
@@ -2628,6 +2663,10 @@ function closeBalanceModal() {
 
 // Submit Balance Adjust
 async function submitBalanceAdjust(action) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('সদস্যদের ব্যালেন্স পরিবর্তন করার অনুমতি আপনার নেই।');
+    return;
+  }
   const uid = $('modalTargetUid').value;
   const amount = parseFloat($('modalBalanceAmount').value);
 
@@ -2843,7 +2882,7 @@ function updateLogoPreviewFromUrl() {
 
 async function savePlatformSettings() {
   if (!currentUserData || currentUserData.role !== 'super_admin') {
-    showToast('শুধুমাত্র সুপার এডমিন ওয়েবসাইট সেটিংস পরিবর্তন করতে পারেন!', 'error');
+    openPermissionDeniedModal('ওয়েবসাইট সেটিংস পরিবর্তন করার অনুমতি আপনার নেই। শুধুমাত্র সুপার এডমিন এটি পরিবর্তন করতে পারবেন।');
     return;
   }
 
@@ -2898,7 +2937,7 @@ async function savePlatformSettings() {
 
 async function resetPlatformSettings() {
   if (!currentUserData || currentUserData.role !== 'super_admin') {
-    showToast('শুধুমাত্র সুপার এডমিন সেটিংস রিসেট করতে পারেন!', 'error');
+    openPermissionDeniedModal('ওয়েবসাইট সেটিংস রিসেট করার অনুমতি আপনার নেই। শুধুমাত্র সুপার এডমিন এটি রিসেট করতে পারবেন।');
     return;
   }
 

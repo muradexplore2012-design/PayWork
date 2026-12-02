@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=8.2">
+  <link rel="stylesheet" href="css/style.css?v=8.3">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +48,20 @@
           <button class="btn-danger" onclick="submitBalanceAdjust('deduct')">－ ব্যালেন্স কর্তন করুন</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Permission Denied Modal -->
+  <div id="adminPermissionModal" class="modal-overlay hidden" onclick="if(event.target === this) closePermissionDeniedModal()">
+    <div class="modal-card perm-modal-card">
+      <div class="perm-modal-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h3 class="perm-modal-title">অনুমতি নেই</h3>
+      <p class="perm-modal-desc" id="permModalMessage">ওয়েবসাইট সেটিংস পরিবর্তন করার অনুমতি আপনার নেই। শুধুমাত্র সুপার এডমিন ওয়েবসাইট সেটিংস পরিবর্তন করতে পারবেন।</p>
+      <button type="button" class="btn-primary perm-modal-btn" onclick="closePermissionDeniedModal()">ঠিক আছে</button>
     </div>
   </div>
 
@@ -1746,7 +1760,7 @@
                     <p><strong>UID 1:</strong> <code>kDqOyNBoCITGIyMpAqpd0Tqh7Uc2</code></p>
                     <p style="margin-top: 6px;"><strong>Manager Admin 2:</strong> muradexplore2012@gmail.com</p>
                     <p><strong>UID 2:</strong> <code>3Zuj1dYzQaS9TENwuqE7DUhQxY53</code></p>
-                    <p class="admin-perms">✓ জমা দেওয়া ইউজারনেম রিভিউ ✓ পোস্ট এপ্রুভাল ও ডিলিট ✓ ইউজার অ্যাক্টিভিটি মনিটরিং</p>
+                    <p class="admin-perms">✓ সদস্য ও ব্যালেন্স যোগ/কর্তন ✓ উইথড্র রিকোয়েস্ট পরিচালনা ✓ পোস্ট মডারেশন ও ডিলিট (ওয়েবসাইট সেটিংস ব্যতীত)</p>
                   </div>
                 </div>
               </div>
@@ -2252,6 +2266,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=8.2"></script>
+  <script src="js/app.js?v=8.3"></script>
 </body>
 </html>

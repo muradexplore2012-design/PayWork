@@ -6776,13 +6776,13 @@ body.admin-mode .admin-nav-link.active .nav-icon {
     justify-content: space-between;
   }
 
-  /* Users compact card grid */
+  /* Users compact card grid (5 columns: 1 Name, 2 Contact, 3 Ref, 4 Balance, 5 Action) */
   .admin-table-users tbody td:nth-child(1) {
     grid-column: 1;
     grid-row: 1;
   }
 
-  .admin-table-users tbody td:nth-child(5) {
+  .admin-table-users tbody td:nth-child(4) {
     grid-column: 2;
     grid-row: 1;
     text-align: right;
@@ -6810,27 +6810,20 @@ body.admin-mode .admin-nav-link.active .nav-icon {
   .admin-table-users tbody td:nth-child(3) {
     grid-column: 1;
     grid-row: 3;
+    padding-top: 4px;
   }
 
-  .admin-table-users tbody td:nth-child(4) {
-    grid-column: 2;
-    grid-row: 3;
-    text-align: right;
-  }
-
-  .admin-table-users tbody td:nth-child(4) .admin-cell-val {
+  .admin-table-users tbody td:nth-child(3) .admin-cell-val {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
+    gap: 4px;
   }
 
-  .admin-table-users tbody td:nth-child(6) {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    border-top: 1px solid #f1f5f9;
-    padding-top: 7px;
-    margin-top: 1px;
+  .admin-table-users tbody td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 3;
+    padding-top: 4px;
+    text-align: right;
     display: flex;
     justify-content: flex-end;
   }
@@ -6915,5 +6908,46 @@ body.admin-mode .admin-nav-link.active .nav-icon {
   body.app-logged-in.admin-mode #adminMobileBottomNav .mobile-nav-glow {
     background: #6d28d9 !important;
   }
+}
+
+/* Admin Permission Denied Modal */
+.perm-modal-card {
+  max-width: 380px !important;
+  text-align: center;
+  padding: 26px 22px 22px !important;
+}
+
+.perm-modal-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.perm-modal-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 8px;
+}
+
+.perm-modal-desc {
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0 0 18px;
+}
+
+.perm-modal-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px !important;
+  font-size: 14px !important;
+  border-radius: 11px !important;
 }
 
