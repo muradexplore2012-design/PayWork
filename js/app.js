@@ -1782,26 +1782,41 @@ function selectWithdrawMethod(method, btn) {
   });
 }
 
-// Copy Official Payment & Helpline Number in Withdraw Modal
-function copyWithdrawOfficialNumber() {
-  const num = window.payworkWithdrawPhone || (currentPlatformSettings && currentPlatformSettings.withdrawPhone) || '01602617335';
+// Copy Official Payment Number item in Withdraw Modal (no WhatsApp link)
+function copyWithdrawNumberItem(num, btnEl) {
+  const cleanNum = (num || '').trim();
+  if (!cleanNum) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(num).then(() => {
-      flashCopyButton('withdrawCopyBtn', 'কপি');
-      showToast('নম্বর কপি হয়েছে (বিকাশ/নগদ/রকেট): ' + num, 'success');
+    navigator.clipboard.writeText(cleanNum).then(() => {
+      if (btnEl) {
+        btnEl.classList.add('is-copied');
+        btnEl.innerHTML = `${CHECK_ICON_SVG}<span>কপি হয়েছে</span>`;
+        clearTimeout(btnEl._copyTimer);
+        btnEl._copyTimer = setTimeout(() => {
+          btnEl.classList.remove('is-copied');
+          btnEl.innerHTML = `${COPY_ICON_SVG}<span>কপি</span>`;
+        }, 1800);
+      }
+      showToast('নম্বর কপি হয়েছে: ' + cleanNum, 'success');
     }).catch(() => {
-      showToast('অফিসিয়াল নম্বর: ' + num, 'info');
+      showToast('পেমেন্ট নম্বর: ' + cleanNum, 'info');
     });
   } else {
-    showToast('অফিসিয়াল নম্বর: ' + num, 'info');
+    showToast('পেমেন্ট নম্বর: ' + cleanNum, 'info');
   }
 }
 
-// Direct Helpline WhatsApp Opener
+// Legacy fallback wrapper
+function copyWithdrawOfficialNumber() {
+  const list = (currentPlatformSettings && Array.isArray(currentPlatformSettings.withdrawNumbers) && currentPlatformSettings.withdrawNumbers.length)
+    ? currentPlatformSettings.withdrawNumbers
+    : [{ method: 'বিকাশ', number: window.payworkWithdrawPhone || '01602617335' }];
+  copyWithdrawNumberItem(list[0].number, $('withdrawCopyBtn'));
+}
+
+// Direct Helpline WhatsApp Opener (ONLY uses Support WhatsApp / Helpline number)
 function openHelplineWhatsapp(topic = '') {
-  const rawPhone = topic === 'উইথড্র'
-    ? (window.payworkWithdrawPhone || window.payworkHelplineNumber)
-    : window.payworkHelplineNumber;
+  const rawPhone = window.payworkHelplineNumber;
   const phone = (!rawPhone || rawPhone === '01800000000' || rawPhone === '01830432661')
     ? '01602617335'
     : rawPhone;
@@ -2296,21 +2311,27 @@ function renderAdminUsersTable(users) {
 
     return `
       <tr>
-        <td>
-          <strong>${escapeHtml(u.name || '—')}</strong>
-          <small style="display:block; color:var(--text-muted)">@${escapeHtml(u.username || '—')}</small>
+        <td data-label="সদস্য">
+          <div class="admin-cell-val">
+            <strong>${escapeHtml(u.name || '—')}</strong>
+            <small style="display:block; color:var(--text-muted)">@${escapeHtml(u.username || '—')}</small>
+          </div>
         </td>
-        <td>
-          <div>${escapeHtml(u.email || '—')}</div>
-          <small style="color:var(--text-muted)">${escapeHtml(u.phone || '—')}</small>
+        <td data-label="যোগাযোগ">
+          <div class="admin-cell-val">
+            <div>${escapeHtml(u.email || '—')}</div>
+            <small style="color:var(--text-muted)">${escapeHtml(u.phone || '—')}</small>
+          </div>
         </td>
-        <td>${roleBadge}</td>
-        <td>
-          <code>${escapeHtml(u.referralCode || '—')}</code>
-          <small style="display:block; color:var(--text-muted)">রেফার: ${bn(Array.isArray(u.referrals) ? u.referrals.length : 0)} জন</small>
+        <td data-label="রোল">${roleBadge}</td>
+        <td data-label="রেফারেন্স">
+          <div class="admin-cell-val">
+            <code>${escapeHtml(u.referralCode || '—')}</code>
+            <small style="display:block; color:var(--text-muted)">রেফার: ${bn(Array.isArray(u.referrals) ? u.referrals.length : 0)} জন</small>
+          </div>
         </td>
-        <td><strong style="color:var(--primary); font-size:14px;">৳${bn(userBal)}</strong></td>
-        <td>${balanceAction}</td>
+        <td data-label="ব্যালেন্স"><strong style="color:var(--primary); font-size:14px;">৳${bn(userBal)}</strong></td>
+        <td data-label="একশন" class="admin-td-actions">${balanceAction}</td>
       </tr>
     `;
   }).join('');
@@ -2415,13 +2436,19 @@ function renderAdminWithdrawalsTable() {
     const methodLower = (w.method || 'bKash').toLowerCase();
     const methodClass = methodLower.includes('nagad') ? 'pay-nagad' : (methodLower.includes('rocket') ? 'pay-rocket' : 'pay-bkash');
 
+    const deleteIconSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
     let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">সম্পন্ন</span>';
     if (isSuperAdmin && status === 'pending') {
       actionsHtml = `
         <div class="wd-action-group">
           <button class="admin-action-btn btn-wd-pay" onclick="updateWithdrawalStatus('${w.id}', 'paid', '${w.uid || ''}', ${Number(w.amount || 0)})">✓ পেইড</button>
           <button class="admin-action-btn btn-del-post" onclick="updateWithdrawalStatus('${w.id}', 'rejected', '${w.uid || ''}', ${Number(w.amount || 0)})">✕ বাতিল</button>
+          <button class="admin-action-btn btn-del-post wd-del-btn" title="রিকোয়েস্ট মুছে ফেলুন" onclick="deleteWithdrawalByAdmin('${w.id}', '${escapeHtml(status)}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
         </div>
+      `;
+    } else if (isSuperAdmin) {
+      actionsHtml = `
+        <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteWithdrawalByAdmin('${w.id}', '${escapeHtml(status)}')" style="display:inline-flex; align-items:center; gap:4px;">${deleteIconSvg}<span>মুছে ফেলুন</span></button>
       `;
     } else if (!isSuperAdmin && status === 'pending') {
       actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">শুধু সুপার এডমিন</span>';
@@ -2429,21 +2456,25 @@ function renderAdminWithdrawalsTable() {
 
     return `
       <tr>
-        <td>
-          <strong>${escapeHtml(w.name || 'Member')}</strong>
-          <small style="display:block; color:var(--text-muted)">${escapeHtml(w.email || '—')}</small>
-        </td>
-        <td>
-          <span class="pay-pill ${methodClass}">${escapeHtml(w.method || 'bKash')}</span>
-          <div style="margin-top:4px; display:flex; align-items:center; gap:6px;">
-            <strong>${escapeHtml(w.number || '—')}</strong>
-            <button type="button" class="withdraw-copy-num-btn" onclick="copyTextValue('${escapeHtml(w.number || '')}')">কপি</button>
+        <td data-label="সদস্য">
+          <div class="admin-cell-val">
+            <strong>${escapeHtml(w.name || 'Member')}</strong>
+            <small style="display:block; color:var(--text-muted)">${escapeHtml(w.email || '—')}</small>
           </div>
         </td>
-        <td><strong style="color:var(--primary); font-size:15px;">৳${bn(w.amount || 0)}</strong></td>
-        <td>${formatDate(w.createdAt)}</td>
-        <td>${statusBadge}</td>
-        <td>${actionsHtml}</td>
+        <td data-label="মেথড ও নম্বর">
+          <div class="admin-cell-val">
+            <span class="pay-pill ${methodClass}">${escapeHtml(w.method || 'bKash')}</span>
+            <div class="admin-wd-num-row">
+              <strong>${escapeHtml(w.number || '—')}</strong>
+              <button type="button" class="withdraw-copy-num-btn" onclick="copyTextValue('${escapeHtml(w.number || '')}')">কপি</button>
+            </div>
+          </div>
+        </td>
+        <td data-label="পরিমাণ"><strong style="color:var(--primary); font-size:15px;">৳${bn(w.amount || 0)}</strong></td>
+        <td data-label="তারিখ" class="admin-td-nowrap">${formatDate(w.createdAt)}</td>
+        <td data-label="অবস্থা">${statusBadge}</td>
+        <td data-label="একশন" class="admin-td-actions">${actionsHtml}</td>
       </tr>
     `;
   }).join('');
@@ -2488,6 +2519,28 @@ async function updateWithdrawalStatus(withdrawId, newStatus, uid, amount) {
   }
 }
 
+async function deleteWithdrawalByAdmin(withdrawId, status) {
+  if (!currentUserData || currentUserData.role !== 'super_admin') {
+    showToast('শুধুমাত্র সুপার এডমিন উইথড্র রিকোয়েস্ট মুছে ফেলতে পারবেন।', 'error');
+    return;
+  }
+
+  const confirmMsg = status === 'pending'
+    ? 'এই অপেক্ষমাণ (Pending) উইথড্র রিকোয়েস্টটি মুছে ফেললে সদস্যের ব্যালেন্সে টাকা স্বয়ংক্রিয়ভাবে ফেরত যাবে না (রিফান্ড করতে চাইলে "বাতিল" বাটন ব্যবহার করুন)। তবুও কি মুছে ফেলতে চান?'
+    : 'আপনি কি নিশ্চিত যে এই উইথড্র রিকোয়েস্টটি স্থায়ীভাবে মুছে ফেলতে চান?';
+
+  if (!confirm(confirmMsg)) return;
+
+  try {
+    await db.collection('withdrawals').doc(withdrawId).delete();
+    showToast('উইথড্র রিকোয়েস্ট সফলভাবে মুছে ফেলা হয়েছে!', 'success');
+    await loadAllWithdrawalsForAdmin();
+  } catch (err) {
+    console.error('Delete withdrawal error:', err);
+    showToast('উইথড্র মুছে ফেলতে সমস্যা হয়েছে: ' + err.message, 'error');
+  }
+}
+
 // Load all posts for moderation
 async function loadAllPostsForAdmin() {
   const tableBody = $('adminPostsTableBody');
@@ -2529,17 +2582,17 @@ function filterAdminPosts() {
 
   tableBody.innerHTML = posts.map(p => `
     <tr>
-      <td>
+      <td data-label="TikTok Handle">
         <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
           @${escapeHtml(p.handle)}
         </a>
       </td>
-      <td>${escapeHtml(p.ownerName || '—')}</td>
-      <td>${escapeHtml(p.day || '—')}</td>
-      <td>
+      <td data-label="জমাদাতার নাম">${escapeHtml(p.ownerName || '—')}</td>
+      <td data-label="তারিখ" class="admin-td-nowrap">${escapeHtml(p.day || '—')}</td>
+      <td data-label="অবস্থা">
         ${p.reviewed ? '<span class="done-badge">পর্যালোচনা সম্পন্ন</span>' : '<span style="color:var(--warning); font-weight:600;">পেন্ডিং</span>'}
       </td>
-      <td>
+      <td data-label="একশন" class="admin-td-actions">
         <button class="admin-action-btn btn-del-post" onclick="deletePostByAdmin('${p.id}')">মুছে ফেলুন</button>
       </td>
     </tr>
@@ -2627,10 +2680,110 @@ const defaultPlatformSettings = {
   referralBonus: 5,
   helpPhone: '01602617335',
   withdrawPhone: '01602617335',
+  withdrawNumbers: [
+    { method: 'বিকাশ', number: '01602617335' },
+    { method: 'নগদ', number: '01602617335' }
+  ],
   noticeText: "প্রতিদিন বাংলাদেশ সময় রাত ১২:০০টায় দৈনিক আপলোড লিমিট রিসেট হবে। সদস্যদের জমা দেওয়া প্রোফাইলগুলো 'TikTok প্রোফাইল' মেনুতে লাইভ দেখা যাবে। সঠিক নিয়মে কাজ সম্পন্ন করুন এবং সততার সাথে এগিয়ে যান।",
   footerMainText: '© 2026 PayWork (Work More, Earn More). All Rights Reserved.',
   footerSubText: 'Firebase ক্লাউড ব্যাকএন্ড সমর্থিত সুরক্ষিত অনলাইন জব ও আর্নিং সিস্টেম।'
 };
+
+function getPayMethodPillClass(method) {
+  const m = (method || '').toLowerCase();
+  if (m.includes('নগদ') || m.includes('nagad')) return 'pay-nagad';
+  if (m.includes('রকেট') || m.includes('rocket')) return 'pay-rocket';
+  if (m.includes('সকল') || m.includes('/')) return 'pay-all';
+  return 'pay-bkash';
+}
+
+function buildWithdrawNumberSettingRowHtml(method = 'বিকাশ', number = '') {
+  const methods = ['বিকাশ', 'নগদ', 'রকেট', 'বিকাশ / নগদ / রকেট'];
+  const optionsHtml = methods.map(m => `<option value="${m}" ${method === m ? 'selected' : ''}>${m}</option>`).join('');
+  return `
+    <div class="setting-wd-num-row">
+      <select class="wd-num-method">${optionsHtml}</select>
+      <input type="tel" class="wd-num-input" placeholder="01XXXXXXXXX" value="${escapeHtml(number)}">
+      <button type="button" class="wd-num-remove-btn" onclick="removeWithdrawNumberRow(this)" title="নম্বরটি সরান" aria-label="নম্বরটি সরান">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+      </button>
+    </div>
+  `;
+}
+
+function renderSettingWithdrawNumbersList(numbers) {
+  const container = $('setWithdrawNumbersList');
+  if (!container) return;
+  const list = (Array.isArray(numbers) && numbers.length)
+    ? numbers
+    : defaultPlatformSettings.withdrawNumbers;
+  container.innerHTML = list.map(item => buildWithdrawNumberSettingRowHtml(item.method || 'বিকাশ', item.number || '')).join('');
+}
+
+function addWithdrawNumberSettingRow(method = 'নগদ', number = '') {
+  const container = $('setWithdrawNumbersList');
+  if (!container) return;
+  container.insertAdjacentHTML('beforeend', buildWithdrawNumberSettingRowHtml(method, number));
+  const inputs = container.querySelectorAll('.wd-num-input');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function removeWithdrawNumberRow(btn) {
+  const container = $('setWithdrawNumbersList');
+  if (!container) return;
+  const rows = container.querySelectorAll('.setting-wd-num-row');
+  if (rows.length <= 1) {
+    showToast('কমপক্ষে ১টি পেমেন্ট নম্বর রাখতে হবে।', 'info');
+    return;
+  }
+  const row = btn.closest('.setting-wd-num-row');
+  if (row) row.remove();
+}
+
+function getWithdrawNumbersFromSettings() {
+  const container = $('setWithdrawNumbersList');
+  if (!container) return defaultPlatformSettings.withdrawNumbers;
+  const rows = container.querySelectorAll('.setting-wd-num-row');
+  const result = [];
+  rows.forEach(row => {
+    const method = (row.querySelector('.wd-num-method') ? row.querySelector('.wd-num-method').value : 'বিকাশ').trim();
+    const number = (row.querySelector('.wd-num-input') ? row.querySelector('.wd-num-input').value : '').trim();
+    if (number) {
+      result.push({ method, number });
+    }
+  });
+  return result.length ? result : defaultPlatformSettings.withdrawNumbers;
+}
+
+function renderWithdrawModalOfficialNumbers(numbers) {
+  const container = $('withdrawOfficialNumbersList');
+  if (!container) return;
+  const list = (Array.isArray(numbers) && numbers.length)
+    ? numbers
+    : defaultPlatformSettings.withdrawNumbers;
+
+  container.innerHTML = list.map(item => {
+    const method = item.method || 'বিকাশ';
+    const number = item.number || '01602617335';
+    const pillClass = getPayMethodPillClass(method);
+    return `
+      <div class="withdraw-official-num-row">
+        <div class="withdraw-num-left">
+          <span class="pay-pill ${pillClass}">${escapeHtml(method)}</span>
+          <strong class="withdraw-official-num">${escapeHtml(number)}</strong>
+        </div>
+        <button type="button" class="withdraw-copy-num-btn" onclick="copyWithdrawNumberItem('${escapeHtml(number)}', this)">
+          <svg class="copy-icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>কপি</span>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
 
 let currentPlatformSettings = { ...defaultPlatformSettings };
 let currentStagedLogo = '';
@@ -2704,7 +2857,8 @@ async function savePlatformSettings() {
     const dailyLimit = parseInt($('setDailyLimit').value, 10) || 10;
     const referralBonus = parseFloat($('setReferralBonus').value) || 5;
     const helpPhone = $('setHelpPhone').value.trim() || '01602617335';
-    const withdrawPhone = ($('setWithdrawPhone') ? $('setWithdrawPhone').value.trim() : '') || helpPhone || '01602617335';
+    const withdrawNumbers = getWithdrawNumbersFromSettings();
+    const withdrawPhone = withdrawNumbers[0] ? withdrawNumbers[0].number : '01602617335';
     const noticeText = $('setNoticeText').value.trim() || '';
     const footerMainText = ($('setFooterMainText') ? $('setFooterMainText').value.trim() : '') || defaultPlatformSettings.footerMainText;
     const footerSubText = ($('setFooterSubText') ? $('setFooterSubText').value.trim() : '') || defaultPlatformSettings.footerSubText;
@@ -2717,6 +2871,7 @@ async function savePlatformSettings() {
       referralBonus,
       helpPhone,
       withdrawPhone,
+      withdrawNumbers,
       noticeText,
       footerMainText,
       footerSubText,
@@ -2775,7 +2930,10 @@ function applyPlatformSettings(settings) {
   const rawHelpPhone = currentPlatformSettings.helpPhone;
   const helpPhone = (!rawHelpPhone || rawHelpPhone === '01800000000' || rawHelpPhone === '01830432661') ? '01602617335' : rawHelpPhone;
   const rawWithdrawPhone = currentPlatformSettings.withdrawPhone;
-  const withdrawPhone = (!rawWithdrawPhone || rawWithdrawPhone === '01800000000' || rawWithdrawPhone === '01830432661') ? helpPhone : rawWithdrawPhone;
+  const fallbackWithdrawPhone = (!rawWithdrawPhone || rawWithdrawPhone === '01800000000' || rawWithdrawPhone === '01830432661') ? '01602617335' : rawWithdrawPhone;
+  const withdrawNumbers = (Array.isArray(currentPlatformSettings.withdrawNumbers) && currentPlatformSettings.withdrawNumbers.length)
+    ? currentPlatformSettings.withdrawNumbers
+    : [{ method: 'বিকাশ', number: fallbackWithdrawPhone }];
   const footerMainText = currentPlatformSettings.footerMainText || defaultPlatformSettings.footerMainText;
   const footerSubText = currentPlatformSettings.footerSubText || defaultPlatformSettings.footerSubText;
 
@@ -2815,16 +2973,16 @@ function applyPlatformSettings(settings) {
     }
   }
 
-  // 6. Update WhatsApp Helpline & Withdraw Official Numbers
+  // 6. Update WhatsApp Helpline (ONLY helpPhone connects to WhatsApp) & Withdraw Payment Numbers (no WhatsApp link)
   window.payworkHelplineNumber = helpPhone || '01602617335';
-  window.payworkWithdrawPhone = withdrawPhone || '01602617335';
+  window.payworkWithdrawPhone = withdrawNumbers[0] ? withdrawNumbers[0].number : '01602617335';
   if ($('helpPagePhoneDisplay')) $('helpPagePhoneDisplay').textContent = window.payworkHelplineNumber;
   if ($('helpPageWhatsAppBtn')) {
     const clean = window.payworkHelplineNumber.replace(/[^0-9]/g, '');
     $('helpPageWhatsAppBtn').href = `https://wa.me/88${clean}`;
   }
-  if ($('withdrawOfficialNum')) $('withdrawOfficialNum').textContent = window.payworkWithdrawPhone;
-  if ($('withdrawWaNumDisplay')) $('withdrawWaNumDisplay').textContent = window.payworkWithdrawPhone;
+  if ($('withdrawWaNumDisplay')) $('withdrawWaNumDisplay').textContent = window.payworkHelplineNumber;
+  renderWithdrawModalOfficialNumbers(withdrawNumbers);
 
   // 7. Update Footer Texts
   if ($('footerMainText')) $('footerMainText').textContent = footerMainText;
@@ -2836,7 +2994,10 @@ function applyPlatformSettings(settings) {
   if ($('setDailyLimit') && document.activeElement !== $('setDailyLimit')) $('setDailyLimit').value = dailyLimit;
   if ($('setReferralBonus') && document.activeElement !== $('setReferralBonus')) $('setReferralBonus').value = referralBonus;
   if ($('setHelpPhone') && document.activeElement !== $('setHelpPhone')) $('setHelpPhone').value = helpPhone;
-  if ($('setWithdrawPhone') && document.activeElement !== $('setWithdrawPhone')) $('setWithdrawPhone').value = withdrawPhone;
+  const wdListEl = $('setWithdrawNumbersList');
+  if (wdListEl && (!document.activeElement || !wdListEl.contains(document.activeElement))) {
+    renderSettingWithdrawNumbersList(withdrawNumbers);
+  }
   if ($('setNoticeText') && document.activeElement !== $('setNoticeText')) $('setNoticeText').value = notice || '';
   if ($('setFooterMainText') && document.activeElement !== $('setFooterMainText')) $('setFooterMainText').value = footerMainText;
   if ($('setFooterSubText') && document.activeElement !== $('setFooterSubText')) $('setFooterSubText').value = footerSubText;
@@ -2866,6 +3027,7 @@ window.addEventListener('DOMContentLoaded', () => {
     sessionStorage.removeItem('paywork_posts_cache');
   } catch (e) {}
 
+  applyPlatformSettings(defaultPlatformSettings);
   applyReferralFromUrl();
   listenToPlatformSettings();
 });

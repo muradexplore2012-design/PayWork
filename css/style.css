@@ -4558,6 +4558,17 @@ body:not(.app-logged-in) .mobile-bottom-nav {
   white-space: nowrap;
 }
 
+.admin-td-nowrap {
+  white-space: nowrap;
+}
+
+.admin-wd-num-row {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .admin-table-container {
   overflow-x: auto;
   border: 1px solid var(--border-line);
@@ -6442,6 +6453,13 @@ body.admin-mode .admin-nav-link.active .nav-icon {
   flex-wrap: wrap;
 }
 
+.wd-num-inline {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .btn-wd-pay {
   background: #dcfce7;
   color: #15803d;
@@ -6536,12 +6554,25 @@ body.admin-mode .admin-nav-link.active .nav-icon {
   }
 
   .admin-section-head {
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-bottom: 12px;
     padding-bottom: 10px;
   }
 
+  .admin-section-head .btn-secondary {
+    padding: 7px 11px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .admin-filter-pill {
+    padding: 5px 11px;
+    font-size: 11.5px;
+  }
+
   .admin-head-title-row {
+    flex: 1 1 220px;
     gap: 9px;
   }
 
@@ -6593,10 +6624,99 @@ body.admin-mode .admin-nav-link.active .nav-icon {
     padding: 22px 14px;
   }
 
+  /* Transform wide admin tables into clean mobile cards so all columns fit cleanly */
   .admin-table-container {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    border: none;
+    background: transparent;
+    overflow-x: visible;
+  }
+
+  .admin-table,
+  .admin-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 13px;
+    padding: 10px 13px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+
+  .admin-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .admin-table tbody td {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .admin-table tbody td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+    font-size: 13px;
+  }
+
+  .admin-table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-align: left;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .admin-table tbody td:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+
+  .admin-cell-val {
+    min-width: 0;
+    flex: 1;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .admin-wd-num-row {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .admin-table tbody td.admin-td-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 10px;
+    text-align: left;
+  }
+
+  .admin-table tbody td.admin-td-actions .wd-action-group {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+
+  .admin-table tbody td.admin-td-actions .admin-action-btn {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
   }
 
   .admin-search-row {
