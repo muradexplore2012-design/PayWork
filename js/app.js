@@ -951,6 +951,14 @@ auth.onAuthStateChanged(async (fbUser) => {
     currentFirebaseUser = null;
     currentUserData = null;
     allPostsCache = [];
+    allUsersCache = [];
+    openedFollowMap = {};
+    if (typeof allWithdrawalsCache !== 'undefined') allWithdrawalsCache = [];
+    if (typeof allAdminPostsCache !== 'undefined') allAdminPostsCache = [];
+    if (livePostsUnsubscribe) {
+      livePostsUnsubscribe();
+      livePostsUnsubscribe = null;
+    }
     if ($('appSplashLoader')) $('appSplashLoader').classList.add('hidden');
     $('authSection').classList.remove('hidden');
     $('appSection').classList.add('hidden');
@@ -1486,7 +1494,9 @@ function renderStats() {
   if (!currentFirebaseUser || !currentUserData) return;
 
   const today = getDhakaDayKey();
-  const mineToday = allPostsCache.filter(p => p.ownerUid === currentFirebaseUser.uid && p.day === today);
+  const myAllUploads = allPostsCache.filter(p => p.ownerUid === currentFirebaseUser.uid);
+  const mineToday = myAllUploads.filter(p => p.day === today);
+  const userFollowedCount = getUserFollowedPosts().length;
 
   const todayCountEl = $('todayCount');
   if (todayCountEl) todayCountEl.textContent = `${bn(mineToday.length)} / ১০`;
@@ -1507,11 +1517,12 @@ function renderStats() {
     heroProgressPercent.textContent = `${bn(pct)}% সম্পন্ন`;
   }
 
+  // Per-user only: each user only sees their own submitted & completed work
   const totalCountEl = $('totalCount');
-  if (totalCountEl) totalCountEl.textContent = bn(allPostsCache.filter(p => p.day === today).length);
+  if (totalCountEl) totalCountEl.textContent = bn(myAllUploads.length);
 
   const doneCountEl = $('doneCount');
-  if (doneCountEl) doneCountEl.textContent = bn(allPostsCache.filter(p => p.reviewed).length);
+  if (doneCountEl) doneCountEl.textContent = bn(userFollowedCount);
 
   const remainCountEl = $('remainCount');
   if (remainCountEl) remainCountEl.textContent = bn(Math.max(0, 10 - mineToday.length));
@@ -1553,7 +1564,6 @@ function renderStats() {
   const todayFollows = getTodayFollowsCount();
   const allowedUploads = 1 + Math.floor(todayFollows / 100);
   const progressToNext = todayFollows % 100;
-  const userFollowedCount = getUserFollowedPosts().length;
 
   if ($('refCount')) $('refCount').textContent = bn(refCount);
   if ($('refBalance')) $('refBalance').textContent = `৳${bn(refBalance)}`;
