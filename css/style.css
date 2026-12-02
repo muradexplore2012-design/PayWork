@@ -2586,6 +2586,54 @@ a:hover {
   box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12);
 }
 
+.referral-notice-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #f59e0b;
+  border-radius: 13px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08);
+}
+
+.referral-notice-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.referral-notice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.referral-notice-body strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #92400e;
+  margin-bottom: 2px;
+}
+
+.referral-notice-body p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #78350f;
+  font-weight: 500;
+  margin: 0;
+}
+
 .referral-box-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
