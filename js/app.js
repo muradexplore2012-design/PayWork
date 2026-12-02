@@ -855,6 +855,7 @@ async function logout() {
     }
     if ($('drawerUserName')) $('drawerUserName').textContent = 'সদস্য';
     if ($('drawerRoleText')) $('drawerRoleText').textContent = 'সক্রিয় সদস্য';
+    if ($('drawerBalancePill')) $('drawerBalancePill').textContent = '৳০';
     closeMobileDrawer();
     showAuth('login');
     showToast('সফলভাবে লগআউট হয়েছে।', 'info');
@@ -1003,26 +1004,28 @@ function enterApp() {
 
   const crownSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
   const shieldSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+  const crownSvgBtn = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const shieldSvgBtn = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
   const checkCircleSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
 
   if (role === 'super_admin') {
-    if (roleBadge) roleBadge.textContent = '👑 সুপার এডমিন';
+    if (roleBadge) roleBadge.innerHTML = `${crownSvg}<span>সুপার এডমিন</span>`;
     if (heroBadge) heroBadge.innerHTML = `${crownSvg}<span>Super Admin Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
     if (adminRoleBadge) adminRoleBadge.innerHTML = `${crownSvg}<span>Super Admin Active</span>`;
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
     if (adminNavTitle) adminNavTitle.textContent = 'এডমিন প্যানেল';
     if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
-    if (mobAdminIcon) mobAdminIcon.textContent = '👑';
+    if (mobAdminIcon) mobAdminIcon.innerHTML = crownSvg;
     if (mobAdminText) mobAdminText.textContent = 'এডমিন';
     if (accountAdminBtn) {
       accountAdminBtn.classList.remove('hidden');
-      accountAdminBtn.textContent = '👑 সুপার এডমিন প্যানেল';
+      accountAdminBtn.innerHTML = `${crownSvgBtn}<span>সুপার এডমিন প্যানেল</span>`;
     }
-    if (drawerRole) drawerRole.textContent = '👑 সুপার এডমিন';
+    if (drawerRole) drawerRole.innerHTML = `${crownSvg}<span>সুপার এডমিন</span>`;
     if (drawerAdminBtn) {
       drawerAdminBtn.classList.remove('hidden');
-      if (drawerAdminIcon) drawerAdminIcon.textContent = '👑';
+      if (drawerAdminIcon) drawerAdminIcon.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
       if (drawerAdminTitle) drawerAdminTitle.textContent = 'সুপার এডমিন প্যানেল';
     }
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
@@ -1030,23 +1033,23 @@ function enterApp() {
     if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.remove('hidden');
     if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${crownSvg}<span>সুপার এডমিন কনসোল</span>`;
   } else if (role === 'manager_admin') {
-    if (roleBadge) roleBadge.textContent = '🛡️ ম্যানেজার এডমিন';
+    if (roleBadge) roleBadge.innerHTML = `${shieldSvg}<span>ম্যানেজার এডমিন</span>`;
     if (heroBadge) heroBadge.innerHTML = `${shieldSvg}<span>Manager Control</span>`;
     if (adminNavBtn) adminNavBtn.classList.remove('hidden');
     if (adminRoleBadge) adminRoleBadge.innerHTML = `${shieldSvg}<span>Manager Active</span>`;
     if (adminNavIcon) adminNavIcon.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
     if (adminNavTitle) adminNavTitle.textContent = 'ম্যানেজার প্যানেল';
     if (mobAdminBtn) mobAdminBtn.classList.remove('hidden');
-    if (mobAdminIcon) mobAdminIcon.textContent = '🛡️';
+    if (mobAdminIcon) mobAdminIcon.innerHTML = shieldSvg;
     if (mobAdminText) mobAdminText.textContent = 'ম্যানেজার';
     if (accountAdminBtn) {
       accountAdminBtn.classList.remove('hidden');
-      accountAdminBtn.textContent = '🛡️ ম্যানেজার প্যানেল';
+      accountAdminBtn.innerHTML = `${shieldSvgBtn}<span>ম্যানেজার প্যানেল</span>`;
     }
-    if (drawerRole) drawerRole.textContent = '🛡️ ম্যানেজার এডমিন';
+    if (drawerRole) drawerRole.innerHTML = `${shieldSvg}<span>ম্যানেজার এডমিন</span>`;
     if (drawerAdminBtn) {
       drawerAdminBtn.classList.remove('hidden');
-      if (drawerAdminIcon) drawerAdminIcon.textContent = '🛡️';
+      if (drawerAdminIcon) drawerAdminIcon.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
       if (drawerAdminTitle) drawerAdminTitle.textContent = 'ম্যানেজার প্যানেল';
     }
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
@@ -1558,8 +1561,9 @@ function renderStats() {
   if ($('homeRefBalance')) $('homeRefBalance').textContent = `৳${bn(refBalance)}`;
   if ($('heroRefBalance')) $('heroRefBalance').textContent = `৳${bn(refBalance)}`;
 
-  // Header Balance Pill Sync
+  // Header & Drawer Balance Pill Sync
   if ($('topbarBalanceVal')) $('topbarBalanceVal').textContent = `৳${bn(totalBalance)}`;
+  if ($('drawerBalancePill')) $('drawerBalancePill').textContent = `৳${bn(totalBalance)}`;
 
   // Upload Rule Progress Card Sync
   if ($('todayFollowCountBadge')) $('todayFollowCountBadge').textContent = `আজকে ফলো করেছেন: ${bn(todayFollows)}টি`;
@@ -1619,9 +1623,17 @@ function renderStats() {
   if ($('accountHandle')) $('accountHandle').textContent = `@${currentUserData.username || 'user'}`;
   if ($('accountInitial')) $('accountInitial').textContent = (currentUserData.name || 'P')[0].toUpperCase();
 
-  const roleText = currentUserData.role === 'super_admin' ? '👑 Super Admin' :
-                   currentUserData.role === 'manager_admin' ? '🛡️ Manager Admin' : 'সদস্য';
-  if ($('accountRoleTag')) $('accountRoleTag').textContent = roleText;
+  const roleCrownSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>`;
+  const roleShieldSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+  if ($('accountRoleTag')) {
+    if (currentUserData.role === 'super_admin') {
+      $('accountRoleTag').innerHTML = `${roleCrownSvg}<span>Super Admin</span>`;
+    } else if (currentUserData.role === 'manager_admin') {
+      $('accountRoleTag').innerHTML = `${roleShieldSvg}<span>Manager Admin</span>`;
+    } else {
+      $('accountRoleTag').textContent = 'সদস্য';
+    }
+  }
 
   const accountInfoEl = $('accountInfo');
   if (accountInfoEl) {
