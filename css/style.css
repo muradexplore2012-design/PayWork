@@ -6853,39 +6853,50 @@ body.admin-mode .admin-nav-link.active .nav-icon {
     padding: 2px 6px;
   }
 
-  /* Withdrawals compact card grid */
-  .admin-table-withdrawals tbody td:nth-child(1) {
+  /* Withdrawals & Deposits compact card grid */
+  .admin-table-withdrawals tbody td:nth-child(1),
+  .admin-table-deposits tbody td:nth-child(1) {
     grid-column: 1;
     grid-row: 1;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(1) .admin-cell-val small {
+  .admin-table-withdrawals tbody td:nth-child(1) .admin-cell-val small,
+  .admin-table-deposits tbody td:nth-child(1) .admin-cell-val small {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(3) {
+  .admin-table-withdrawals tbody td:nth-child(3),
+  .admin-table-deposits tbody td:nth-child(3) {
     grid-column: 2;
     grid-row: 1;
     text-align: right;
     align-self: start;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(2) {
+  .admin-table-withdrawals tbody td:nth-child(2),
+  .admin-table-deposits tbody td:nth-child(2) {
     grid-column: 1 / -1;
     grid-row: 2;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(2) .admin-cell-val {
+  .admin-table-withdrawals tbody td:nth-child(2) .admin-cell-val,
+  .admin-table-deposits tbody td:nth-child(2) .admin-cell-val {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     background: #f8fafc;
     border: 1px solid #f1f5f9;
     border-radius: 8px;
-    padding: 5px 8px;
+    padding: 6px 8px;
+  }
+
+  .admin-table-deposits tbody td:nth-child(2) .admin-cell-val small {
+    flex-basis: 100%;
+    margin-top: 1px !important;
   }
 
   .admin-wd-num-row {
@@ -6906,20 +6917,23 @@ body.admin-mode .admin-nav-link.active .nav-icon {
     font-size: 11px;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(4) {
+  .admin-table-withdrawals tbody td:nth-child(4),
+  .admin-table-deposits tbody td:nth-child(4) {
     grid-column: 1;
     grid-row: 3;
     font-size: 11.5px;
     color: #64748b;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(5) {
+  .admin-table-withdrawals tbody td:nth-child(5),
+  .admin-table-deposits tbody td:nth-child(5) {
     grid-column: 2;
     grid-row: 3;
     text-align: right;
   }
 
-  .admin-table-withdrawals tbody td:nth-child(6) {
+  .admin-table-withdrawals tbody td:nth-child(6),
+  .admin-table-deposits tbody td:nth-child(6) {
     grid-column: 1 / -1;
     grid-row: 4;
     border-top: 1px solid #f1f5f9;
