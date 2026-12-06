@@ -1043,6 +1043,7 @@ function enterApp() {
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
     if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.remove('hidden');
     if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.remove('hidden');
+    if ($('mobileAdminDepositsBtn')) $('mobileAdminDepositsBtn').classList.add('hidden');
     if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${crownSvg}<span>সুপার এডমিন কনসোল</span>`;
   } else if (role === 'manager_admin') {
     if (roleBadge) roleBadge.innerHTML = `${shieldSvg}<span>ম্যানেজার এডমিন</span>`;
@@ -1066,7 +1067,8 @@ function enterApp() {
     }
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.remove('hidden');
     if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.remove('hidden');
-    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.remove('hidden');
+    if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.add('hidden');
+    if ($('mobileAdminDepositsBtn')) $('mobileAdminDepositsBtn').classList.remove('hidden');
     if ($('adminConsoleRoleLabel')) $('adminConsoleRoleLabel').innerHTML = `${shieldSvg}<span>ম্যানেজার কনসোল</span>`;
     if ($('adminSubSettings') && !$('adminSubSettings').classList.contains('hidden')) {
       switchAdminSubTab('overview', false);
@@ -1082,6 +1084,7 @@ function enterApp() {
     if ($('adminSettingsTabBtn')) $('adminSettingsTabBtn').classList.add('hidden');
     if ($('drawerAdminSettingsBtn')) $('drawerAdminSettingsBtn').classList.add('hidden');
     if ($('mobileAdminSettingsBtn')) $('mobileAdminSettingsBtn').classList.add('hidden');
+    if ($('mobileAdminDepositsBtn')) $('mobileAdminDepositsBtn').classList.add('hidden');
   }
 
   listenToLivePosts();
@@ -3554,10 +3557,18 @@ function renderMarketplaceListings() {
 
   if (!filtered.length) {
     grid.innerHTML = `
-      <div class="profiles-empty-state">
+      <div class="profiles-empty-state market-empty-state">
+        <div class="market-empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+        </div>
         <p class="profiles-empty-title">এই মুহূর্তে কোনো বিক্রয়যোগ্য আইডি পাওয়া যায়নি</p>
-        <span class="profiles-empty-sub">আপনার নিজের কোনো TikTok আইডি বিক্রি করতে চাইলে "আইডি বিক্রি করুন" ট্যাবে গিয়ে পোস্ট করুন।</span>
-        <button type="button" class="btn-primary" onclick="setMarketplaceTab('sell')">আইডি বিক্রি করুন</button>
+        <span class="profiles-empty-sub">আপনার নিজের কোনো TikTok আইডি বিক্রি করতে চাইলে "বিক্রি করুন" ট্যাবে গিয়ে পোস্ট করুন।</span>
+        <button type="button" class="btn-primary market-empty-cta" onclick="setMarketplaceTab('sell')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>আইডি বিক্রি করুন</span>
+        </button>
       </div>
     `;
     return;
