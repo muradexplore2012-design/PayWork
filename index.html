@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=8.9">
+  <link rel="stylesheet" href="css/style.css?v=9.0">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -873,6 +873,20 @@
                 </svg>
               </span>
               <span>বাটনে চাপ দিলে অফিসিয়াল TikTok প্রোফাইল খুলবে। ফলো করার পর এখানে ফিরে এসে <strong>Done</strong> চিহ্নিত করুন।</span>
+            </div>
+
+            <div class="profiles-filter-bar" id="profilesFilterBar">
+              <div class="profiles-filter-tabs">
+                <button type="button" class="profiles-tab-btn active" id="profilesTabToday" onclick="setProfilesFilter('today')">
+                  <span>আজকের ইউজারনেম</span>
+                  <span class="profiles-tab-count" id="profilesTodayCount">০</span>
+                </button>
+                <button type="button" class="profiles-tab-btn" id="profilesTabHistory" onclick="setProfilesFilter('history')">
+                  <span>সকল হিস্টোরি</span>
+                  <span class="profiles-tab-count" id="profilesHistoryCount">০</span>
+                </button>
+              </div>
+              <span class="profiles-filter-hint" id="profilesFilterHint">আজকের ২৪ ঘণ্টার তালিকা (রাত ১২টায় রিসেট)</span>
             </div>
 
             <div class="profile-list" id="profileList">
@@ -2449,6 +2463,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=8.9"></script>
+  <script src="js/app.js?v=9.0"></script>
 </body>
 </html>

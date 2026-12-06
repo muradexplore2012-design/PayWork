@@ -1319,7 +1319,7 @@ function listenToLivePosts() {
 
   livePostsUnsubscribe = db.collection('posts')
     .orderBy('createdAt', 'desc')
-    .limit(100)
+    .limit(300)
     .onSnapshot((snapshot) => {
       allPostsCache = [];
       snapshot.forEach(doc => {
@@ -1447,22 +1447,89 @@ async function markReviewed(postId) {
   }
 }
 
-// Render Profiles List (Completely independent cards per ID)
+let currentProfilesFilter = 'today';
+
+function getPostDhakaDayKey(p) {
+  if (p && p.day) return p.day;
+  if (p && p.createdAt) {
+    try {
+      const dateObj = p.createdAt.toDate ? p.createdAt.toDate() : new Date(p.createdAt.seconds ? p.createdAt.seconds * 1000 : p.createdAt);
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(dateObj);
+    } catch (e) {}
+  }
+  return '';
+}
+
+function setProfilesFilter(mode) {
+  currentProfilesFilter = mode === 'history' ? 'history' : 'today';
+  const todayBtn = $('profilesTabToday');
+  const historyBtn = $('profilesTabHistory');
+  const hintEl = $('profilesFilterHint');
+
+  if (todayBtn) todayBtn.classList.toggle('active', currentProfilesFilter === 'today');
+  if (historyBtn) historyBtn.classList.toggle('active', currentProfilesFilter === 'history');
+  if (hintEl) {
+    hintEl.textContent = currentProfilesFilter === 'today'
+      ? 'আজকের ২৪ ঘণ্টার তালিকা (রাত ১২টায় রিসেট)'
+      : 'আজকের ও পূর্বের সব জমাকৃত প্রোফাইল হিস্টোরি';
+  }
+
+  renderProfiles();
+}
+
+// Render Profiles List (Today 24h vs All History tabs)
 function renderProfiles() {
   const listEl = $('profileList');
   if (!listEl) return;
 
+  const today = getDhakaDayKey();
+  const todayPosts = allPostsCache.filter(p => getPostDhakaDayKey(p) === today);
+  const historyPosts = allPostsCache;
+
+  if ($('profilesTodayCount')) $('profilesTodayCount').textContent = bn(todayPosts.length);
+  if ($('profilesHistoryCount')) $('profilesHistoryCount').textContent = bn(historyPosts.length);
+
+  const todayBtn = $('profilesTabToday');
+  const historyBtn = $('profilesTabHistory');
+  if (todayBtn) todayBtn.classList.toggle('active', currentProfilesFilter === 'today');
+  if (historyBtn) historyBtn.classList.toggle('active', currentProfilesFilter === 'history');
+
+  const displayList = currentProfilesFilter === 'history' ? historyPosts : todayPosts;
+
   if (!allPostsCache.length) {
-    listEl.innerHTML = '<p class="empty-text">এখনো কোনো প্রোফাইল জমা পড়েনি। "Username জমা" থেকে প্রথম প্রোফাইলটি জমা দিন!</p>';
+    listEl.innerHTML = '<div class="profiles-empty-state"><p class="profiles-empty-title">এখনো কোনো প্রোফাইল জমা পড়েনি</p><span class="profiles-empty-sub">"Username জমা" থেকে প্রথম প্রোফাইলটি জমা দিন।</span></div>';
+    return;
+  }
+
+  if (!displayList.length && currentProfilesFilter === 'today') {
+    listEl.innerHTML = `
+      <div class="profiles-empty-state">
+        <p class="profiles-empty-title">আজকের ২৪ ঘণ্টায় এখনো কোনো ইউজারনেম জমা পড়েনি</p>
+        <span class="profiles-empty-sub">পূর্বের সব জমা দেওয়া ইউজারনেম দেখতে "সকল হিস্টোরি" ট্যাবে যান অথবা নতুন ইউজারনেম জমা দিন।</span>
+        <div class="profiles-empty-actions">
+          <button type="button" class="btn-secondary" onclick="setProfilesFilter('history')">সকল হিস্টোরি দেখুন (${bn(historyPosts.length)})</button>
+          <button type="button" class="btn-primary" onclick="page('upload')">ইউজারনেম জমা দিন</button>
+        </div>
+      </div>
+    `;
     return;
   }
 
   const myFollowed = getUserFollowedPosts();
 
-  listEl.innerHTML = allPostsCache.map((p) => {
+  listEl.innerHTML = displayList.map((p) => {
     const isFollowedByMe = myFollowed.includes(p.id);
     const isOpened = openedFollowMap[p.id];
     const isGloballyFinished = p.reviewed === true || p.completed === true;
+    const postDay = getPostDhakaDayKey(p);
+    const dayBadgeHtml = postDay === today
+      ? '<span class="profile-day-pill is-today">আজকে</span>'
+      : '';
 
     const checkSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
     const followSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`;
@@ -1487,7 +1554,7 @@ function renderProfiles() {
             <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(p.handle)}" target="_blank" rel="noopener noreferrer">
               <span>@${escapeHtml(p.handle)}</span>
             </a>
-            <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day || 'আজকে')}</span>
+            <span class="profile-sub">জমাদাতা: ${escapeHtml(p.ownerName || 'সদস্য')} · তারিখ: ${escapeHtml(p.day || 'আজকে')} ${dayBadgeHtml}</span>
           </div>
         </div>
         <div class="profile-actions">
