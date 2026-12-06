@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/logo-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b2d6b">
-  <link rel="stylesheet" href="css/style.css?v=9.1">
+  <link rel="stylesheet" href="css/style.css?v=9.2">
   <!-- Google Fonts: Inter & Hind Siliguri -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -259,6 +259,86 @@
     </div>
   </div>
 
+  <!-- TikTok ID Buy Order Modal -->
+  <div id="buyIdModal" class="modal-overlay hidden" onclick="if(event.target === this) closeBuyIdModal()">
+    <div class="modal-card withdraw-modal-card">
+      <div class="modal-header">
+        <div class="withdraw-modal-title-wrap">
+          <span class="withdraw-title-icon market-modal-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+          </span>
+          <div>
+            <h3>TikTok আইডি ক্রয় অর্ডার</h3>
+            <p class="modal-sub" style="margin: 2px 0 0;">অ্যাডমিন এসক্রো সুরক্ষার মাধ্যমে নিরাপদে আইডি কিনুন</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" onclick="closeBuyIdModal()" aria-label="বন্ধ করুন">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="buyListingId">
+        <div class="withdraw-info-card">
+          <div class="buy-modal-summary">
+            <div class="buy-modal-id-row">
+              <strong id="buyModalHandle">@username</strong>
+              <span class="market-cat-pill" id="buyModalCategory">ক্যাটাগরি</span>
+            </div>
+            <div class="buy-modal-meta-row">
+              <span>ফলোয়ার: <strong id="buyModalFollowers">0</strong></span>
+              <span>বিক্রেতা: <strong id="buyModalSeller">সদস্য</strong></span>
+            </div>
+          </div>
+          <div class="withdraw-stats-row" style="margin-top: 10px;">
+            <div class="withdraw-stat-box">
+              <span class="withdraw-stat-label">আইডির মূল্য</span>
+              <strong id="buyModalPrice" class="withdraw-stat-val is-min">৳০</strong>
+            </div>
+            <div class="withdraw-stat-box">
+              <span class="withdraw-stat-label">আপনার ওয়ালেট ব্যালেন্স</span>
+              <strong id="buyModalWalletBal" class="withdraw-stat-val">৳০</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label for="buyPaymentType">পেমেন্ট মাধ্যম নির্বাচন করুন</label>
+          <div class="withdraw-method-selector" id="buyPaymentSelector">
+            <button type="button" class="method-choice-btn active" data-paytype="wallet" onclick="selectBuyPaymentType('wallet', this)">
+              <span class="method-dot" style="background:#10b981;"></span>
+              <span>ওয়ালেট ব্যালেন্স</span>
+            </button>
+            <button type="button" class="method-choice-btn" data-paytype="manual" onclick="selectBuyPaymentType('manual', this)">
+              <span class="method-dot" style="background:#f59e0b;"></span>
+              <span>সরাসরি অ্যাডমিন ডিল</span>
+            </button>
+          </div>
+          <input type="hidden" id="buyPaymentType" value="wallet">
+          <p id="buyWalletWarning" class="buy-wallet-warning hidden"></p>
+        </div>
+
+        <div class="field">
+          <label for="buyContactPhone">আপনার যোগাযোগ নম্বর (WhatsApp / মোবাইল)</label>
+          <input id="buyContactPhone" type="tel" inputmode="tel" placeholder="যেমন: 01XXXXXXXXX">
+        </div>
+
+        <div class="field" style="margin-bottom: 0;">
+          <label for="buyOrderNote">নোট (ঐচ্ছিক)</label>
+          <input id="buyOrderNote" type="text" placeholder="যেমন: দ্রুত ডেলিভারি নিতে চাই">
+        </div>
+
+        <div class="modal-action-row" style="margin-top: 18px;">
+          <button type="button" class="btn-secondary" onclick="closeBuyIdModal()">বাতিল</button>
+          <button type="button" class="btn-primary" id="confirmBuyOrderBtn" onclick="submitBuyOrder()">অর্ডার নিশ্চিত করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- App Splash Loader (Prevents flash of login screen on page refresh) -->
   <div id="appSplashLoader" class="app-splash-loader">
     <div class="splash-content">
@@ -433,6 +513,14 @@
             </span>
             <span class="nav-label">রেফার</span>
           </button>
+          <button class="nav-link" data-page="marketplace" onclick="page('marketplace', this)">
+            <span class="nav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+            </span>
+            <span class="nav-label">আইডি কেনাবেচা</span>
+          </button>
           <button class="nav-link" data-page="help" onclick="page('help', this)">
             <span class="nav-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -513,6 +601,16 @@
               </svg>
             </span>
             <span class="nav-label">পোস্ট মডারেশন</span>
+          </button>
+
+          <button class="nav-link admin-nav-link" id="adminMarketplaceTabBtn" data-admin-tab="marketplace" onclick="switchAdminSubTab('marketplace')">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+            </span>
+            <span class="nav-label">আইডি কেনাবেচা</span>
+            <span class="admin-sidebar-pill hidden" id="adminPendingMarketCountPill">0</span>
           </button>
 
           <button class="nav-link admin-nav-link" id="adminTeamTabBtn" data-admin-tab="team" onclick="switchAdminSubTab('team')">
@@ -770,6 +868,28 @@
                 <span class="quick-desc">WhatsApp সাপোর্ট যোগাযোগ</span>
               </div>
             </button>
+          </div>
+
+          <!-- TikTok ID Buy & Sell Highlight Banner -->
+          <div class="market-home-banner" onclick="page('marketplace')" role="button" tabindex="0">
+            <div class="market-home-banner-left">
+              <div class="market-home-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </div>
+              <div>
+                <div class="market-home-title-row">
+                  <strong>TikTok ID Buy &amp; Sell মার্কেটপ্লেস</strong>
+                  <span class="market-escrow-pill">নিরাপদ ডিল</span>
+                </div>
+                <p>অ্যাডমিনের মাধ্যমে নিরাপদে আপনার TikTok আইডি বিক্রি করুন অথবা ভেরিফায়েড আইডি কিনুন।</p>
+              </div>
+            </div>
+            <span class="market-home-cta">
+              <span>প্রবেশ করুন</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
           </div>
 
           <!-- Stats Overview -->
@@ -1570,6 +1690,163 @@
           </div>
         </div>
 
+        <!-- PAGE: TIKTOK ID BUY & SELL MARKETPLACE -->
+        <div id="marketplacePage" class="page-pane hidden">
+          <div class="card-panel market-page-card">
+            <div class="profiles-page-header">
+              <div class="profiles-header-info">
+                <div class="profiles-title-wrap">
+                  <span class="profiles-header-icon market-header-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                    </svg>
+                  </span>
+                  <h3>TikTok আইডি কেনাবেচা মার্কেটপ্লেস</h3>
+                </div>
+                <p class="panel-desc">অ্যাডমিন এসক্রো সুরক্ষার মাধ্যমে নিরাপদে আপনার TikTok আইডি বিক্রি করুন অথবা ভেরিফায়েড আইডি কিনুন।</p>
+              </div>
+              <button type="button" class="btn-secondary btn-refresh-pill" onclick="refreshMarketplaceData()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+                </svg>
+                <span>রিফ্রেশ</span>
+              </button>
+            </div>
+
+            <div class="notice-box profiles-notice-box market-escrow-notice">
+              <span class="notice-svg-icon" style="color:#059669;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                </svg>
+              </span>
+              <span><strong>নিরাপদ ডিল নীতি:</strong> ওয়ালেট থেকে পেমেন্ট করলে আপনার টাকা অ্যাডমিনের হেফাজতে নিরাপদ থাকবে। আইডি বুঝে পাওয়ার পর বিক্রেতার ব্যালেন্সে টাকা যোগ করা হবে।</span>
+            </div>
+
+            <!-- Marketplace Mode Tabs -->
+            <div class="market-tabs-bar" id="marketTabsBar">
+              <button type="button" class="market-tab-btn active" id="marketTabBuy" onclick="setMarketplaceTab('buy')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                <span>আইডি কিনুন</span>
+                <span class="profiles-tab-count" id="marketBuyCountBadge">০</span>
+              </button>
+              <button type="button" class="market-tab-btn" id="marketTabSell" onclick="setMarketplaceTab('sell')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>আইডি বিক্রি করুন</span>
+              </button>
+              <button type="button" class="market-tab-btn" id="marketTabMy" onclick="setMarketplaceTab('my')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>আমার ডিল</span>
+                <span class="profiles-tab-count" id="marketMyCountBadge">০</span>
+              </button>
+            </div>
+
+            <!-- TAB 1: BUY MARKETPLACE -->
+            <div id="marketBuyPane" class="market-sub-pane">
+              <div class="market-search-filter-row">
+                <div class="admin-search-input-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input type="text" id="marketSearchInput" placeholder="@username, ক্যাটাগরি বা ফলোয়ার দিয়ে খুঁজুন..." oninput="renderMarketplaceListings()">
+                </div>
+                <div class="admin-filter-pills" id="marketCategoryFilters">
+                  <button type="button" class="admin-filter-pill active" onclick="setMarketCategoryFilter('all', this)">সকল</button>
+                  <button type="button" class="admin-filter-pill" onclick="setMarketCategoryFilter('বিনোদন', this)">বিনোদন</button>
+                  <button type="button" class="admin-filter-pill" onclick="setMarketCategoryFilter('ইসলামিক', this)">ইসলামিক</button>
+                  <button type="button" class="admin-filter-pill" onclick="setMarketCategoryFilter('গেমিং', this)">গেমিং</button>
+                  <button type="button" class="admin-filter-pill" onclick="setMarketCategoryFilter('ব্লগ', this)">ব্লগ</button>
+                </div>
+              </div>
+
+              <div class="market-grid" id="marketListingsGrid">
+                <p class="empty-text">মার্কেটপ্লেস লোড হচ্ছে...</p>
+              </div>
+            </div>
+
+            <!-- TAB 2: SELL YOUR TIKTOK ID -->
+            <div id="marketSellPane" class="market-sub-pane hidden">
+              <div class="market-sell-card">
+                <div class="market-sell-head">
+                  <h4>আপনার TikTok আইডি বিক্রির জন্য জমা দিন</h4>
+                  <p>সঠিক তথ্য দিয়ে ফর্ম পূরণ করুন। অ্যাডমিন যাচাই করে অনুমোদন দিলে মার্কেটপ্লেসে প্রদর্শিত হবে।</p>
+                </div>
+
+                <div class="market-form-grid">
+                  <div class="field">
+                    <label for="sellHandle">TikTok ইউজারনেম</label>
+                    <div class="input-with-prefix">
+                      <span class="input-prefix">@</span>
+                      <input id="sellHandle" type="text" placeholder="tiktok_username" class="has-prefix">
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="sellFollowers">ফলোয়ার সংখ্যা</label>
+                    <input id="sellFollowers" type="text" placeholder="যেমন: 10K বা 25,000">
+                  </div>
+
+                  <div class="field">
+                    <label for="sellCategory">ক্যাটাগরি / ধরন</label>
+                    <select id="sellCategory">
+                      <option value="বিনোদন">বিনোদন (Entertainment)</option>
+                      <option value="ইসলামিক">ইসলামিক (Islamic)</option>
+                      <option value="গেমিং">গেমিং (Gaming)</option>
+                      <option value="ব্লগ">ব্লগ ও লাইফস্টাইল</option>
+                      <option value="নিউজ">নিউজ ও তথ্য</option>
+                      <option value="অন্যান্য">অন্যান্য</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="sellPrice">বিক্রয় মূল্য (৳ টাকায়)</label>
+                    <input id="sellPrice" type="number" min="50" placeholder="যেমন: 1500">
+                  </div>
+
+                  <div class="field">
+                    <label for="sellPhone">যোগাযোগের মোবাইল / WhatsApp নম্বর</label>
+                    <input id="sellPhone" type="tel" inputmode="tel" placeholder="যেমন: 01XXXXXXXXX">
+                  </div>
+
+                  <div class="field">
+                    <label for="sellRegion">অ্যাকাউন্ট তথ্য / লাইভ অ্যাক্সেস</label>
+                    <select id="sellRegion">
+                      <option value="বাংলাদেশ অর্গানিক">বাংলাদেশ অর্গানিক অডিয়েন্স</option>
+                      <option value="লাইভ চালু আছে">লাইভ ও অর্গানিক অডিয়েন্স</option>
+                      <option value="মনিটাইজেশন যোগ্য">মনিটাইজেশন যোগ্য (USA/UK/BD)</option>
+                      <option value="ফ্রেশ অ্যাক্টিভ">ফ্রেশ ও অ্যাক্টিভ আইডি</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="sellDescription">সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)</label>
+                  <textarea id="sellDescription" rows="3" placeholder="আইডির বয়স, গড় ভিউ, লাইক সংখ্যা বা বিশেষ কোনো তথ্য লিখুন..."></textarea>
+                </div>
+
+                <button type="button" class="btn-primary market-sell-submit-btn" id="sellSubmitBtn" onclick="submitSellListing()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  <span>বিক্রির জন্য পোস্ট করুন</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 3: MY LISTINGS & ORDERS -->
+            <div id="marketMyPane" class="market-sub-pane hidden">
+              <div class="market-my-section">
+                <h4 class="market-my-heading">আমার বিক্রির তালিকা (My Listings)</h4>
+                <div id="myMarketListingsList" class="market-my-list">
+                  <p class="empty-text">লোড হচ্ছে...</p>
+                </div>
+              </div>
+
+              <div class="market-my-section" style="margin-top: 20px;">
+                <h4 class="market-my-heading">আমার ক্রয় অর্ডার (My Buy Orders)</h4>
+                <div id="myMarketOrdersList" class="market-my-list">
+                  <p class="empty-text">লোড হচ্ছে...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- PAGE: ADMIN PANEL (Dedicated Standalone Admin Console) -->
         <div id="adminPage" class="page-pane hidden">
           <!-- Admin Sub Tab: Overview Dashboard -->
@@ -1897,6 +2174,95 @@
                     <tr><td colspan="5" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Sub Tab: TikTok Buy & Sell Marketplace -->
+          <div id="adminSubMarketplace" class="admin-sub-pane hidden">
+            <div class="card-panel admin-panel-card">
+              <div class="admin-finance-switcher" id="adminMarketSwitcher">
+                <button type="button" class="admin-finance-tab active" id="adminMarketTabListings" onclick="switchAdminMarketMode('listings')">বিক্রয় লিস্টিং</button>
+                <button type="button" class="admin-finance-tab" id="adminMarketTabOrders" onclick="switchAdminMarketMode('orders')">ক্রয় অর্ডার</button>
+              </div>
+
+              <div class="admin-section-head">
+                <div class="admin-head-title-row">
+                  <span class="admin-head-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                  </span>
+                  <div>
+                    <h3 id="adminMarketSectionTitle">TikTok আইডি বিক্রয় লিস্টিং</h3>
+                    <p class="panel-desc" id="adminMarketSectionDesc">সদস্যদের বিক্রির পোস্ট যাচাই করে মার্কেটপ্লেসে লাইভ বা বাতিল করুন</p>
+                  </div>
+                </div>
+                <button class="btn-secondary" onclick="loadMarketplaceDataForAdmin()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px; margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  রিফ্রেশ
+                </button>
+              </div>
+
+              <!-- Listings Moderation Panel -->
+              <div id="adminMarketListingsPane">
+                <div class="admin-search-row">
+                  <div class="admin-filter-pills" id="adminMarketListingFilters">
+                    <button type="button" class="admin-filter-pill active" onclick="setAdminMarketListingFilter('all', this)">সকল</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketListingFilter('pending', this)">অপেক্ষমাণ</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketListingFilter('approved', this)">লাইভ</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketListingFilter('sold', this)">বিক্রিত</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketListingFilter('rejected', this)">বাতিল</button>
+                  </div>
+                  <span class="post-count-badge" id="adminMarketListingCountBadge">মোট লিস্টিং: ০</span>
+                </div>
+
+                <div class="admin-table-container">
+                  <table class="admin-table admin-table-listings">
+                    <thead>
+                      <tr>
+                        <th>বিক্রেতা ও ফোন</th>
+                        <th>TikTok আইডি ও তথ্য</th>
+                        <th>মূল্য</th>
+                        <th>তারিখ</th>
+                        <th>অবস্থা</th>
+                        <th>একশন</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminMarketListingsBody">
+                      <tr><td colspan="6" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Orders Moderation Panel -->
+              <div id="adminMarketOrdersPane" class="hidden">
+                <div class="admin-search-row">
+                  <div class="admin-filter-pills" id="adminMarketOrderFilters">
+                    <button type="button" class="admin-filter-pill active" onclick="setAdminMarketOrderFilter('all', this)">সকল</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketOrderFilter('pending', this)">অপেক্ষমাণ</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketOrderFilter('completed', this)">সম্পন্ন</button>
+                    <button type="button" class="admin-filter-pill" onclick="setAdminMarketOrderFilter('rejected', this)">বাতিল</button>
+                  </div>
+                  <span class="post-count-badge" id="adminMarketOrderCountBadge">মোট অর্ডার: ০</span>
+                </div>
+
+                <div class="admin-table-container">
+                  <table class="admin-table admin-table-orders">
+                    <thead>
+                      <tr>
+                        <th>ক্রেতা ও ফোন</th>
+                        <th>আইডি ও পেমেন্ট</th>
+                        <th>মূল্য</th>
+                        <th>তারিখ</th>
+                        <th>অবস্থা</th>
+                        <th>একশন</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adminMarketOrdersBody">
+                      <tr><td colspan="6" style="text-align:center; padding: 20px;">লোড হচ্ছে...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -2231,6 +2597,15 @@
               <span class="drawer-label">রেফার ও আয়</span>
             </button>
 
+            <button class="drawer-nav-item" data-page="marketplace" onclick="drawerNavigate('marketplace')">
+              <span class="drawer-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </span>
+              <span class="drawer-label">আইডি কেনাবেচা</span>
+            </button>
+
             <button class="drawer-nav-item" data-page="help" onclick="drawerNavigate('help')">
               <span class="drawer-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2292,6 +2667,12 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               </span>
               <span class="drawer-label">পোস্ট মডারেশন</span>
+            </button>
+            <button class="drawer-nav-item admin-drawer-item" data-admin-tab="marketplace" onclick="closeMobileDrawer(); switchAdminSubTab('marketplace')">
+              <span class="drawer-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </span>
+              <span class="drawer-label">আইডি কেনাবেচা</span>
             </button>
             <button class="drawer-nav-item admin-drawer-item" data-admin-tab="team" onclick="closeMobileDrawer(); switchAdminSubTab('team')">
               <span class="drawer-icon">
@@ -2463,6 +2844,6 @@
     </nav>
   </div>
 
-  <script src="js/app.js?v=9.1"></script>
+  <script src="js/app.js?v=9.2"></script>
 </body>
 </html>

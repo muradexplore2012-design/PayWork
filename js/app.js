@@ -956,6 +956,9 @@ auth.onAuthStateChanged(async (fbUser) => {
     if (typeof allWithdrawalsCache !== 'undefined') allWithdrawalsCache = [];
     if (typeof allDepositsCache !== 'undefined') allDepositsCache = [];
     if (typeof allAdminPostsCache !== 'undefined') allAdminPostsCache = [];
+    if (typeof marketListingsCache !== 'undefined') marketListingsCache = [];
+    if (typeof marketOrdersCache !== 'undefined') marketOrdersCache = [];
+    if (typeof adminMarketOrdersCache !== 'undefined') adminMarketOrdersCache = [];
     if (livePostsUnsubscribe) {
       livePostsUnsubscribe();
       livePostsUnsubscribe = null;
@@ -1089,7 +1092,7 @@ function enterApp() {
   try {
     const hash = (location.hash || '').replace('#', '').trim();
     const stored = sessionStorage.getItem('paywork_current_page');
-    const validPages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
+    const validPages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'marketplace', 'help', 'admin'];
     if (hash && validPages.includes(hash)) {
       savedPage = hash;
     } else if (stored && validPages.includes(stored)) {
@@ -1119,7 +1122,7 @@ function handleBrandClick() {
 // 6. NAVIGATION & TABS
 // =========================================================
 function page(pageId, navButton, pushState = true) {
-  const pages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'help', 'admin'];
+  const pages = ['home', 'profiles', 'upload', 'followers', 'account', 'others', 'marketplace', 'help', 'admin'];
   if (!pages.includes(pageId)) pageId = 'home';
 
   // Prevent non-admins from entering admin console
@@ -1182,6 +1185,7 @@ function page(pageId, navButton, pushState = true) {
     followers: { title: 'ফলোয়ার ও আর্নিং গাইডলাইন', sub: 'সহজে প্রোফাইল গ্রোথ ও আয়ের পরামর্শ' },
     account: { title: 'My Account', sub: 'আপনার প্রোফাইল তথ্য ও অ্যাকাউন্ট স্ট্যাটাস' },
     others: { title: 'রেফার ও ইনকাম', sub: 'বন্ধু রেফার করুন এবং প্রতি রেফারে ৫ টাকা বোনাস পান' },
+    marketplace: { title: 'TikTok আইডি কেনাবেচা', sub: 'অ্যাডমিন এসক্রো সুরক্ষার মাধ্যমে নিরাপদে আইডি কিনুন বা বিক্রি করুন' },
     help: { title: 'হেল্প লাইন ও সাপোর্ট', sub: 'যেকোনো প্রয়োজনে আমাদের সাথে সরাসরি যোগাযোগ করুন' },
     admin: { title: 'সুপার এডমিন প্যানেল', sub: 'সদস্য, উইথড্র, পোস্ট এবং ওয়েবসাইট নিয়ন্ত্রণ কেন্দ্র' }
   };
@@ -1189,6 +1193,14 @@ function page(pageId, navButton, pushState = true) {
   if (titles[pageId]) {
     $('pageTitle').textContent = titles[pageId].title;
     $('pageSubtitle').textContent = titles[pageId].sub;
+  }
+
+  if (pageId === 'marketplace') {
+    refreshMarketplaceData(false);
+    const sellPhoneEl = $('sellPhone');
+    if (sellPhoneEl && !sellPhoneEl.value && currentUserData && currentUserData.phone && currentUserData.phone !== '01XXXXXXXXX') {
+      sellPhoneEl.value = currentUserData.phone;
+    }
   }
 
   if (pageId === 'admin') {
@@ -1217,6 +1229,11 @@ function goBack() {
     closeDepositModal();
     return;
   }
+  const buyIdModal = $('buyIdModal');
+  if (buyIdModal && !buyIdModal.classList.contains('hidden')) {
+    closeBuyIdModal();
+    return;
+  }
   const balanceModal = $('balanceModal');
   if (balanceModal && !balanceModal.classList.contains('hidden')) {
     closeBalanceModal();
@@ -1240,6 +1257,11 @@ window.addEventListener('popstate', (e) => {
   const depositModal = $('depositModal');
   if (depositModal && !depositModal.classList.contains('hidden')) {
     closeDepositModal();
+    return;
+  }
+  const buyIdModal = $('buyIdModal');
+  if (buyIdModal && !buyIdModal.classList.contains('hidden')) {
+    closeBuyIdModal();
     return;
   }
   const balanceModal = $('balanceModal');
@@ -2284,7 +2306,7 @@ function closePermissionDeniedModal() {
 }
 
 function switchAdminSubTab(subTab, saveState = true) {
-  const validTabs = ['overview', 'users', 'withdrawals', 'deposits', 'posts', 'team', 'settings'];
+  const validTabs = ['overview', 'users', 'withdrawals', 'deposits', 'posts', 'marketplace', 'team', 'settings'];
   if (!validTabs.includes(subTab)) subTab = 'overview';
 
   // Manager Admin sees Settings option, but clicking it shows an "অনুমতি নেই" popup
@@ -2322,6 +2344,7 @@ function switchAdminSubTab(subTab, saveState = true) {
     withdrawals: { title: 'উইথড্র রিকোয়েস্ট', sub: 'সদস্যদের বিকাশ, নগদ ও রকেট পেমেন্ট যাচাই ও পরিশোধ' },
     deposits: { title: 'ডিপোজিট রিকোয়েস্ট', sub: 'সদস্যদের ডিপোজিট TrxID যাচাই করে ব্যালেন্সে যোগ করুন' },
     posts: { title: 'পোস্ট মডারেশন', sub: 'সদস্যদের জমা দেওয়া TikTok প্রোফাইল তদারকি ও মডারেশন' },
+    marketplace: { title: 'আইডি কেনাবেচা', sub: 'বিক্রয় লিস্টিং অনুমোদন এবং ক্রয় অর্ডার সম্পন্ন করুন' },
     team: { title: 'এডমিন রোস্টার', sub: 'সুপার এডমিন ও ম্যানেজার এডমিন টিম তালিকা' },
     settings: { title: 'ওয়েবসাইট সেটিংস', sub: 'ব্র্যান্ডিং, কাজের সীমা, বোনাস ও নোটিশ কনফিগারেশন' }
   };
@@ -2341,7 +2364,8 @@ async function refreshAllAdminData() {
     loadAllUsersForAdmin(),
     loadAllWithdrawalsForAdmin(),
     loadAllDepositsForAdmin(),
-    loadAllPostsForAdmin()
+    loadAllPostsForAdmin(),
+    loadMarketplaceDataForAdmin()
   ]);
   renderAdminOverview();
 }
@@ -2379,6 +2403,15 @@ function renderAdminOverview() {
   if (depositPill) {
     depositPill.textContent = bn(pendingDeposits.length);
     depositPill.classList.toggle('hidden', pendingDeposits.length === 0);
+  }
+
+  const pendingMarketCount =
+    marketListingsCache.filter(l => (l.status || 'pending') === 'pending').length +
+    adminMarketOrdersCache.filter(o => (o.status || 'pending') === 'pending').length;
+  const marketPill = $('adminPendingMarketCountPill');
+  if (marketPill) {
+    marketPill.textContent = bn(pendingMarketCount);
+    marketPill.classList.toggle('hidden', pendingMarketCount === 0);
   }
 
   // Overview mini list: Pending Withdrawals (top 4)
@@ -3430,3 +3463,736 @@ window.addEventListener('DOMContentLoaded', () => {
   applyReferralFromUrl();
   listenToPlatformSettings();
 });
+
+// =========================================================
+// 11. TIKTOK ID BUY & SELL MARKETPLACE + ADMIN MODERATION
+// =========================================================
+let marketListingsCache = [];
+let marketOrdersCache = [];
+let adminMarketOrdersCache = [];
+let currentMarketplaceTab = 'buy';
+let currentMarketCategory = 'all';
+let adminMarketMode = 'listings';
+let adminMarketListingFilter = 'all';
+let adminMarketOrderFilter = 'all';
+
+function setMarketplaceTab(tab) {
+  currentMarketplaceTab = ['buy', 'sell', 'my'].includes(tab) ? tab : 'buy';
+  if ($('marketTabBuy')) $('marketTabBuy').classList.toggle('active', currentMarketplaceTab === 'buy');
+  if ($('marketTabSell')) $('marketTabSell').classList.toggle('active', currentMarketplaceTab === 'sell');
+  if ($('marketTabMy')) $('marketTabMy').classList.toggle('active', currentMarketplaceTab === 'my');
+
+  if ($('marketBuyPane')) $('marketBuyPane').classList.toggle('hidden', currentMarketplaceTab !== 'buy');
+  if ($('marketSellPane')) $('marketSellPane').classList.toggle('hidden', currentMarketplaceTab !== 'sell');
+  if ($('marketMyPane')) $('marketMyPane').classList.toggle('hidden', currentMarketplaceTab !== 'my');
+
+  if (currentMarketplaceTab === 'my') {
+    renderMyMarketplaceDeals();
+  }
+}
+
+function setMarketCategoryFilter(cat, btnEl) {
+  currentMarketCategory = cat || 'all';
+  document.querySelectorAll('#marketCategoryFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderMarketplaceListings();
+}
+
+async function refreshMarketplaceData(showNotify = true) {
+  if (!currentFirebaseUser) return;
+  if (showNotify) showToast('মার্কেটপ্লেস আপডেট করা হচ্ছে...', 'info');
+
+  try {
+    const [listingsSnap, myOrdersSnap] = await Promise.all([
+      db.collection('tiktok_listings').orderBy('createdAt', 'desc').limit(150).get(),
+      db.collection('marketplace_orders').where('buyerUid', '==', currentFirebaseUser.uid).get()
+    ]);
+
+    marketListingsCache = [];
+    listingsSnap.forEach(doc => marketListingsCache.push({ id: doc.id, ...doc.data() }));
+
+    marketOrdersCache = [];
+    myOrdersSnap.forEach(doc => marketOrdersCache.push({ id: doc.id, ...doc.data() }));
+    marketOrdersCache.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+      const tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+      return tb - ta;
+    });
+
+    renderMarketplaceListings();
+    renderMyMarketplaceDeals();
+  } catch (err) {
+    console.error('Marketplace fetch error:', err);
+    const grid = $('marketListingsGrid');
+    if (grid) {
+      grid.innerHTML = `<p class="empty-text" style="color:var(--danger); grid-column:1/-1;">মার্কেটপ্লেস লোড করতে সমস্যা: ${escapeHtml(err.message)}</p>`;
+    }
+  }
+}
+
+function renderMarketplaceListings() {
+  const grid = $('marketListingsGrid');
+  if (!grid) return;
+
+  const approvedList = marketListingsCache.filter(l => (l.status || 'pending') === 'approved');
+  if ($('marketBuyCountBadge')) $('marketBuyCountBadge').textContent = bn(approvedList.length);
+
+  const query = ($('marketSearchInput') ? $('marketSearchInput').value : '').toLowerCase().trim();
+  let filtered = approvedList;
+
+  if (currentMarketCategory !== 'all') {
+    filtered = filtered.filter(l => (l.category || '') === currentMarketCategory);
+  }
+  if (query) {
+    filtered = filtered.filter(l =>
+      (l.handle && l.handle.toLowerCase().includes(query)) ||
+      (l.category && l.category.toLowerCase().includes(query)) ||
+      (l.followers && String(l.followers).toLowerCase().includes(query)) ||
+      (l.description && l.description.toLowerCase().includes(query))
+    );
+  }
+
+  if (!filtered.length) {
+    grid.innerHTML = `
+      <div class="profiles-empty-state">
+        <p class="profiles-empty-title">এই মুহূর্তে কোনো বিক্রয়যোগ্য আইডি পাওয়া যায়নি</p>
+        <span class="profiles-empty-sub">আপনার নিজের কোনো TikTok আইডি বিক্রি করতে চাইলে "আইডি বিক্রি করুন" ট্যাবে গিয়ে পোস্ট করুন।</span>
+        <button type="button" class="btn-primary" onclick="setMarketplaceTab('sell')">আইডি বিক্রি করুন</button>
+      </div>
+    `;
+    return;
+  }
+
+  const myUid = currentFirebaseUser ? currentFirebaseUser.uid : '';
+  const shopSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>`;
+  const tiktokSvg = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .57.04.84.11V11.3a6.37 6.37 0 0 0-.84-.06A6.34 6.34 0 0 0 3 17.58a6.34 6.34 0 0 0 10.82 4.47 6.27 6.27 0 0 0 1.87-4.47V8.6a8.27 8.27 0 0 0 4.9 1.58V6.73a4.83 4.83 0 0 1-1-.04z"/></svg>`;
+
+  grid.innerHTML = filtered.map(l => {
+    const isMine = l.sellerUid === myUid;
+    return `
+      <div class="market-card">
+        <div class="market-card-top">
+          <div class="market-card-id-wrap">
+            <div class="profile-tiktok-badge">${tiktokSvg}</div>
+            <div>
+              <a class="market-handle-link" href="https://www.tiktok.com/@${encodeURIComponent(l.handle)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(l.handle)}</a>
+              <span class="market-seller-sub">বিক্রেতা: ${escapeHtml(l.sellerName || 'সদস্য')}</span>
+            </div>
+          </div>
+          <span class="market-cat-pill">${escapeHtml(l.category || 'অন্যান্য')}</span>
+        </div>
+
+        <div class="market-specs-row">
+          <div class="market-spec-item">
+            <span class="market-spec-label">ফলোয়ার</span>
+            <strong class="market-spec-val">${escapeHtml(l.followers || '—')}</strong>
+          </div>
+          <div class="market-spec-item">
+            <span class="market-spec-label">অ্যাকাউন্ট ধরন</span>
+            <strong class="market-spec-val">${escapeHtml(l.region || 'অর্গানিক')}</strong>
+          </div>
+        </div>
+
+        ${l.description ? `<p class="market-card-desc">${escapeHtml(l.description)}</p>` : ''}
+
+        <div class="market-card-footer">
+          <div class="market-price-box">
+            <span class="market-price-label">মূল্য</span>
+            <strong class="market-price-val">৳${bn(l.price || 0)}</strong>
+          </div>
+          ${isMine
+            ? `<button type="button" class="btn-market-buy btn-market-own" disabled>আপনার লিস্টিং</button>`
+            : `<button type="button" class="btn-market-buy" onclick="openBuyIdModal('${l.id}')">${shopSvg}<span>কিনুন (Buy)</span></button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getListingStatusMeta(status) {
+  if (status === 'approved') return { cls: 'wd-paid', label: 'লাইভ আছে' };
+  if (status === 'sold') return { cls: 'wd-paid', label: 'বিক্রিত' };
+  if (status === 'rejected') return { cls: 'wd-rejected', label: 'বাতিল' };
+  return { cls: 'wd-pending', label: 'অপেক্ষমাণ' };
+}
+
+function getOrderStatusMeta(status) {
+  if (status === 'completed') return { cls: 'wd-paid', label: 'সম্পন্ন' };
+  if (status === 'rejected') return { cls: 'wd-rejected', label: 'বাতিল' };
+  return { cls: 'wd-pending', label: 'যাচাই চলছে' };
+}
+
+function renderMyMarketplaceDeals() {
+  const myUid = currentFirebaseUser ? currentFirebaseUser.uid : '';
+  const myListings = marketListingsCache.filter(l => l.sellerUid === myUid);
+
+  if ($('marketMyCountBadge')) {
+    $('marketMyCountBadge').textContent = bn(myListings.length + marketOrdersCache.length);
+  }
+
+  const listingsEl = $('myMarketListingsList');
+  if (listingsEl) {
+    if (!myListings.length) {
+      listingsEl.innerHTML = '<p class="empty-text">আপনি এখনো কোনো TikTok আইডি বিক্রির জন্য পোস্ট করেননি।</p>';
+    } else {
+      listingsEl.innerHTML = myListings.map(l => {
+        const st = getListingStatusMeta(l.status || 'pending');
+        const canCancel = (l.status || 'pending') === 'pending' || l.status === 'approved';
+        return `
+          <div class="market-my-item">
+            <div class="market-my-left">
+              <strong>@${escapeHtml(l.handle)} (${escapeHtml(l.followers || '—')})</strong>
+              <span>মূল্য: ৳${bn(l.price || 0)} · ${escapeHtml(l.category || 'অন্যান্য')} · ${formatDate(l.createdAt)}</span>
+            </div>
+            <div class="market-my-right">
+              <span class="wd-status-badge ${st.cls}">${st.label}</span>
+              ${canCancel ? `<button type="button" class="admin-action-btn btn-del-post" onclick="cancelMyListing('${l.id}')">মুছুন</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  const ordersEl = $('myMarketOrdersList');
+  if (ordersEl) {
+    if (!marketOrdersCache.length) {
+      ordersEl.innerHTML = '<p class="empty-text">আপনি এখনো কোনো TikTok আইডি অর্ডার করেননি।</p>';
+    } else {
+      ordersEl.innerHTML = marketOrdersCache.map(o => {
+        const st = getOrderStatusMeta(o.status || 'pending');
+        const payLabel = o.paymentType === 'wallet' ? 'ওয়ালেট পেইড' : 'সরাসরি ডিল';
+        return `
+          <div class="market-my-item">
+            <div class="market-my-left">
+              <strong>@${escapeHtml(o.handle || '—')}</strong>
+              <span>৳${bn(o.price || 0)} · ${payLabel} · ${formatDate(o.createdAt)}</span>
+            </div>
+            <div class="market-my-right">
+              <span class="wd-status-badge ${st.cls}">${st.label}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+async function submitSellListing() {
+  if (!currentFirebaseUser || !currentUserData) {
+    showToast('আইডি বিক্রি করতে আগে লগইন করুন।', 'error');
+    return;
+  }
+
+  const handle = ($('sellHandle') ? $('sellHandle').value : '').trim().replace(/^@/, '');
+  const followers = ($('sellFollowers') ? $('sellFollowers').value : '').trim();
+  const category = $('sellCategory') ? $('sellCategory').value : 'বিনোদন';
+  const price = parseFloat($('sellPrice') ? $('sellPrice').value : 0);
+  const phone = ($('sellPhone') ? $('sellPhone').value : '').trim();
+  const region = $('sellRegion') ? $('sellRegion').value : 'বাংলাদেশ অর্গানিক';
+  const description = ($('sellDescription') ? $('sellDescription').value : '').trim();
+
+  if (!/^[A-Za-z0-9._]{2,24}$/.test(handle)) {
+    showToast('সঠিক TikTok ইউজারনেম লিখুন (যেমন: user123)', 'error');
+    return;
+  }
+  if (!followers) {
+    showToast('অনুগ্রহ করে ফলোয়ার সংখ্যা লিখুন (যেমন: 10K)।', 'error');
+    return;
+  }
+  if (isNaN(price) || price < 50) {
+    showToast('সর্বনিম্ন বিক্রয় মূল্য ৫০ টাকা।', 'error');
+    return;
+  }
+  if (!/^01[3-9]\d{8}$/.test(phone)) {
+    showToast('সঠিক ১১ ডিজিটের মোবাইল / WhatsApp নম্বর দিন।', 'error');
+    return;
+  }
+
+  const btn = $('sellSubmitBtn');
+  if (btn) btn.disabled = true;
+
+  try {
+    await db.collection('tiktok_listings').add({
+      handle,
+      followers,
+      category,
+      price,
+      sellerPhone: phone,
+      region,
+      description,
+      sellerUid: currentFirebaseUser.uid,
+      sellerName: currentUserData.name || currentFirebaseUser.displayName || 'Member',
+      sellerEmail: currentUserData.email || currentFirebaseUser.email || '',
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    if ($('sellHandle')) $('sellHandle').value = '';
+    if ($('sellFollowers')) $('sellFollowers').value = '';
+    if ($('sellPrice')) $('sellPrice').value = '';
+    if ($('sellDescription')) $('sellDescription').value = '';
+
+    showToast('বিক্রির পোস্ট জমা হয়েছে! অ্যাডমিন অনুমোদন দিলে মার্কেটপ্লেসে লাইভ হবে।', 'success');
+    await refreshMarketplaceData(false);
+    setMarketplaceTab('my');
+  } catch (err) {
+    console.error('Submit listing error:', err);
+    showToast('পোস্ট জমা দিতে সমস্যা হয়েছে: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function cancelMyListing(listingId) {
+  if (!confirm('আপনি কি নিশ্চিত যে এই বিক্রয় লিস্টিংটি মুছে ফেলতে চান?')) return;
+  try {
+    await db.collection('tiktok_listings').doc(listingId).delete();
+    showToast('লিস্টিং মুছে ফেলা হয়েছে।', 'success');
+    await refreshMarketplaceData(false);
+  } catch (err) {
+    console.error('Cancel listing error:', err);
+    showToast('মুছে ফেলতে সমস্যা: ' + err.message, 'error');
+  }
+}
+
+function openBuyIdModal(listingId) {
+  if (!currentFirebaseUser || !currentUserData) {
+    showToast('কিনতে আগে লগইন করুন।', 'error');
+    return;
+  }
+  const listing = marketListingsCache.find(l => l.id === listingId);
+  if (!listing) return;
+
+  const totalBal = currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0);
+  if ($('buyListingId')) $('buyListingId').value = listing.id;
+  if ($('buyModalHandle')) $('buyModalHandle').textContent = '@' + listing.handle;
+  if ($('buyModalCategory')) $('buyModalCategory').textContent = listing.category || 'অন্যান্য';
+  if ($('buyModalFollowers')) $('buyModalFollowers').textContent = listing.followers || '—';
+  if ($('buyModalSeller')) $('buyModalSeller').textContent = listing.sellerName || 'সদস্য';
+  if ($('buyModalPrice')) $('buyModalPrice').textContent = `৳${bn(listing.price || 0)}`;
+  if ($('buyModalWalletBal')) $('buyModalWalletBal').textContent = `৳${bn(totalBal)}`;
+  if ($('buyContactPhone') && !($('buyContactPhone').value) && currentUserData.phone && currentUserData.phone !== '01XXXXXXXXX') {
+    $('buyContactPhone').value = currentUserData.phone;
+  }
+  if ($('buyOrderNote')) $('buyOrderNote').value = '';
+
+  const defaultType = totalBal >= Number(listing.price || 0) ? 'wallet' : 'manual';
+  const targetBtn = document.querySelector(`#buyPaymentSelector .method-choice-btn[data-paytype="${defaultType}"]`);
+  selectBuyPaymentType(defaultType, targetBtn);
+
+  const modal = $('buyIdModal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    try { history.pushState({ modal: 'buyId' }, '', '#buy'); } catch (e) {}
+  }
+}
+
+function closeBuyIdModal() {
+  const modal = $('buyIdModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function selectBuyPaymentType(type, btn) {
+  const hiddenInput = $('buyPaymentType');
+  if (hiddenInput) hiddenInput.value = type;
+  document.querySelectorAll('#buyPaymentSelector .method-choice-btn').forEach(el => {
+    el.classList.toggle('active', el === btn || el.getAttribute('data-paytype') === type);
+  });
+
+  const listingId = $('buyListingId') ? $('buyListingId').value : '';
+  const listing = marketListingsCache.find(l => l.id === listingId);
+  const price = listing ? Number(listing.price || 0) : 0;
+  const totalBal = currentUserData ? (currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0)) : 0;
+  const warnEl = $('buyWalletWarning');
+
+  if (warnEl) {
+    if (type === 'wallet' && totalBal < price) {
+      warnEl.classList.remove('hidden');
+      warnEl.innerHTML = `ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই (প্রয়োজন ৳${bn(price)}, আছে ৳${bn(totalBal)})। আগে <a href="javascript:void(0)" onclick="closeBuyIdModal(); openDepositModal();" style="color:#0b2d6b; font-weight:700; text-decoration:underline;">ডিপোজিট করুন</a> অথবা "সরাসরি অ্যাডমিন ডিল" বেছে নিন।`;
+    } else if (type === 'manual') {
+      warnEl.classList.remove('hidden');
+      warnEl.textContent = 'অর্ডার পাঠালে অ্যাডমিন আপনার নম্বরে যোগাযোগ করে পেমেন্ট ও আইডি হস্তান্তর সম্পন্ন করে দেবেন।';
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  }
+}
+
+async function submitBuyOrder() {
+  if (!currentFirebaseUser || !currentUserData) return;
+  const listingId = $('buyListingId') ? $('buyListingId').value : '';
+  const listing = marketListingsCache.find(l => l.id === listingId);
+  if (!listing) {
+    showToast('লিস্টিংটি পাওয়া যায়নি।', 'error');
+    return;
+  }
+
+  const paymentType = $('buyPaymentType') ? $('buyPaymentType').value : 'wallet';
+  const contactPhone = ($('buyContactPhone') ? $('buyContactPhone').value : '').trim();
+  const note = ($('buyOrderNote') ? $('buyOrderNote').value : '').trim();
+  const price = Number(listing.price || 0);
+  const totalBal = currentUserData.balance !== undefined ? currentUserData.balance : (currentUserData.referralBalance || 0);
+
+  if (!/^01[3-9]\d{8}$/.test(contactPhone)) {
+    showToast('সঠিক ১১ ডিজিটের যোগাযোগ নম্বর দিন।', 'error');
+    return;
+  }
+  if (paymentType === 'wallet' && totalBal < price) {
+    showToast(`ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই। প্রয়োজন ৳${bn(price)}`, 'error');
+    return;
+  }
+
+  const btn = $('confirmBuyOrderBtn');
+  if (btn) btn.disabled = true;
+
+  try {
+    await db.collection('marketplace_orders').add({
+      listingId: listing.id,
+      handle: listing.handle,
+      followers: listing.followers || '',
+      price: price,
+      sellerUid: listing.sellerUid || '',
+      sellerName: listing.sellerName || '',
+      sellerPhone: listing.sellerPhone || '',
+      buyerUid: currentFirebaseUser.uid,
+      buyerName: currentUserData.name || currentFirebaseUser.displayName || 'Member',
+      buyerEmail: currentUserData.email || currentFirebaseUser.email || '',
+      buyerPhone: contactPhone,
+      paymentType: paymentType,
+      note: note,
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    if (paymentType === 'wallet') {
+      const newBal = Math.max(0, totalBal - price);
+      currentUserData.balance = newBal;
+      currentUserData.referralBalance = Math.max(0, (currentUserData.referralBalance || 0) - price);
+      await db.collection('users').doc(currentFirebaseUser.uid).update({
+        balance: newBal,
+        referralBalance: currentUserData.referralBalance
+      }).catch(console.warn);
+      renderStats();
+    }
+
+    closeBuyIdModal();
+    showToast('ক্রয় অর্ডার সফলভাবে পাঠানো হয়েছে! অ্যাডমিন যাচাই করে শীঘ্রই হস্তান্তর করবেন।', 'success');
+    await refreshMarketplaceData(false);
+    setMarketplaceTab('my');
+  } catch (err) {
+    console.error('Submit buy order error:', err);
+    showToast('অর্ডার পাঠাতে সমস্যা হয়েছে: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ---------- Admin Console: Buy & Sell Moderation ----------
+function switchAdminMarketMode(mode) {
+  adminMarketMode = mode === 'orders' ? 'orders' : 'listings';
+  if ($('adminMarketTabListings')) $('adminMarketTabListings').classList.toggle('active', adminMarketMode === 'listings');
+  if ($('adminMarketTabOrders')) $('adminMarketTabOrders').classList.toggle('active', adminMarketMode === 'orders');
+  if ($('adminMarketListingsPane')) $('adminMarketListingsPane').classList.toggle('hidden', adminMarketMode !== 'listings');
+  if ($('adminMarketOrdersPane')) $('adminMarketOrdersPane').classList.toggle('hidden', adminMarketMode !== 'orders');
+
+  if ($('adminMarketSectionTitle')) {
+    $('adminMarketSectionTitle').textContent = adminMarketMode === 'listings'
+      ? 'TikTok আইডি বিক্রয় লিস্টিং'
+      : 'TikTok আইডি ক্রয় অর্ডার';
+  }
+  if ($('adminMarketSectionDesc')) {
+    $('adminMarketSectionDesc').textContent = adminMarketMode === 'listings'
+      ? 'সদস্যদের বিক্রির পোস্ট যাচাই করে মার্কেটপ্লেসে লাইভ বা বাতিল করুন'
+      : 'ক্রেতার অর্ডার যাচাই করে ডেলিভারি সম্পন্ন বা বাতিল করুন';
+  }
+}
+
+function setAdminMarketListingFilter(filter, btnEl) {
+  adminMarketListingFilter = filter;
+  document.querySelectorAll('#adminMarketListingFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderAdminMarketListings();
+}
+
+function setAdminMarketOrderFilter(filter, btnEl) {
+  adminMarketOrderFilter = filter;
+  document.querySelectorAll('#adminMarketOrderFilters .admin-filter-pill').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderAdminMarketOrders();
+}
+
+async function loadMarketplaceDataForAdmin() {
+  const listingsBody = $('adminMarketListingsBody');
+  const ordersBody = $('adminMarketOrdersBody');
+
+  try {
+    const [listingsSnap, ordersSnap] = await Promise.all([
+      db.collection('tiktok_listings').orderBy('createdAt', 'desc').limit(200).get(),
+      db.collection('marketplace_orders').orderBy('createdAt', 'desc').limit(200).get()
+    ]);
+
+    marketListingsCache = [];
+    listingsSnap.forEach(doc => marketListingsCache.push({ id: doc.id, ...doc.data() }));
+
+    adminMarketOrdersCache = [];
+    ordersSnap.forEach(doc => adminMarketOrdersCache.push({ id: doc.id, ...doc.data() }));
+
+    renderAdminMarketListings();
+    renderAdminMarketOrders();
+    renderAdminOverview();
+  } catch (err) {
+    console.error('Admin marketplace load error:', err);
+    if (listingsBody) {
+      listingsBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">মার্কেটপ্লেস লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    }
+    if (ordersBody) {
+      ordersBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger); padding:20px;">অর্ডার লোড করতে সমস্যা: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+}
+
+function renderAdminMarketListings() {
+  const body = $('adminMarketListingsBody');
+  const badge = $('adminMarketListingCountBadge');
+  if (!body) return;
+
+  let list = marketListingsCache;
+  if (adminMarketListingFilter !== 'all') {
+    list = list.filter(l => (l.status || 'pending') === adminMarketListingFilter);
+  }
+  if (badge) badge.textContent = `মোট লিস্টিং: ${bn(list.length)}`;
+
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color:var(--text-muted);">কোনো বিক্রয় লিস্টিং পাওয়া যায়নি।</td></tr>';
+    return;
+  }
+
+  const canManage = currentUserData && isAdminRole(currentUserData.role);
+  const delIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
+  body.innerHTML = list.map(l => {
+    const status = l.status || 'pending';
+    const st = getListingStatusMeta(status);
+    let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">অনুমতি নেই</span>';
+
+    if (canManage && status === 'pending') {
+      actionsHtml = `
+        <div class="wd-action-group">
+          <button class="admin-action-btn btn-wd-pay" onclick="updateListingStatus('${l.id}', 'approved')">✓ লাইভ করুন</button>
+          <button class="admin-action-btn btn-del-post" onclick="updateListingStatus('${l.id}', 'rejected')">✕ বাতিল</button>
+          <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteListingByAdmin('${l.id}')" style="display:inline-flex; align-items:center; gap:4px;">${delIcon}<span>মুছুন</span></button>
+        </div>
+      `;
+    } else if (canManage && status === 'approved') {
+      actionsHtml = `
+        <div class="wd-action-group">
+          <button class="admin-action-btn btn-edit-balance" onclick="updateListingStatus('${l.id}', 'sold')">✓ বিক্রিত</button>
+          <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteListingByAdmin('${l.id}')" style="display:inline-flex; align-items:center; gap:4px;">${delIcon}<span>মুছুন</span></button>
+        </div>
+      `;
+    } else if (canManage) {
+      actionsHtml = `<button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteListingByAdmin('${l.id}')" style="display:inline-flex; align-items:center; gap:4px;">${delIcon}<span>মুছুন</span></button>`;
+    }
+
+    return `
+      <tr>
+        <td data-label="বিক্রেতা">
+          <div class="admin-cell-val">
+            <strong>${escapeHtml(l.sellerName || 'Member')}</strong>
+            <small style="display:block; color:var(--text-muted)">${escapeHtml(l.sellerPhone || '—')}</small>
+          </div>
+        </td>
+        <td data-label="TikTok আইডি">
+          <div class="admin-cell-val">
+            <a class="profile-link" href="https://www.tiktok.com/@${encodeURIComponent(l.handle)}" target="_blank" rel="noopener noreferrer">@${escapeHtml(l.handle)}</a>
+            <small style="display:block; color:var(--text-muted)">ফলোয়ার: ${escapeHtml(l.followers || '—')} · ${escapeHtml(l.category || 'অন্যান্য')}</small>
+          </div>
+        </td>
+        <td data-label="মূল্য"><strong style="color:var(--success); font-size:15px;">৳${bn(l.price || 0)}</strong></td>
+        <td data-label="তারিখ" class="admin-td-nowrap">${formatDate(l.createdAt)}</td>
+        <td data-label="অবস্থা"><span class="wd-status-badge ${st.cls}">${st.label}</span></td>
+        <td data-label="একশন" class="admin-td-actions">${actionsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderAdminMarketOrders() {
+  const body = $('adminMarketOrdersBody');
+  const badge = $('adminMarketOrderCountBadge');
+  if (!body) return;
+
+  let list = adminMarketOrdersCache;
+  if (adminMarketOrderFilter !== 'all') {
+    list = list.filter(o => (o.status || 'pending') === adminMarketOrderFilter);
+  }
+  if (badge) badge.textContent = `মোট অর্ডার: ${bn(list.length)}`;
+
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color:var(--text-muted);">কোনো ক্রয় অর্ডার পাওয়া যায়নি।</td></tr>';
+    return;
+  }
+
+  const canManage = currentUserData && isAdminRole(currentUserData.role);
+  const delIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
+  body.innerHTML = list.map(o => {
+    const status = o.status || 'pending';
+    const st = getOrderStatusMeta(status);
+    const payLabel = o.paymentType === 'wallet' ? 'ওয়ালেট পেইড' : 'সরাসরি ডিল';
+    let actionsHtml = '<span style="color:var(--text-muted); font-size:11px;">সম্পন্ন</span>';
+
+    if (canManage && status === 'pending') {
+      actionsHtml = `
+        <div class="wd-action-group">
+          <button class="admin-action-btn btn-wd-pay" onclick="updateMarketOrderStatus('${o.id}', 'completed')">✓ সম্পন্ন</button>
+          <button class="admin-action-btn btn-del-post" onclick="updateMarketOrderStatus('${o.id}', 'rejected')">✕ বাতিল</button>
+          <button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteMarketOrderByAdmin('${o.id}')" style="display:inline-flex; align-items:center; gap:4px;">${delIcon}<span>মুছুন</span></button>
+        </div>
+      `;
+    } else if (canManage) {
+      actionsHtml = `<button class="admin-action-btn btn-del-post wd-del-btn" onclick="deleteMarketOrderByAdmin('${o.id}')" style="display:inline-flex; align-items:center; gap:4px;">${delIcon}<span>মুছুন</span></button>`;
+    }
+
+    return `
+      <tr>
+        <td data-label="ক্রেতা">
+          <div class="admin-cell-val">
+            <strong>${escapeHtml(o.buyerName || 'Member')}</strong>
+            <small style="display:block; color:var(--text-muted)">${escapeHtml(o.buyerPhone || '—')}</small>
+          </div>
+        </td>
+        <td data-label="আইডি ও পেমেন্ট">
+          <div class="admin-cell-val">
+            <strong>@${escapeHtml(o.handle || '—')}</strong>
+            <small style="display:block; color:var(--text-muted)">${payLabel} · বিক্রেতা: ${escapeHtml(o.sellerPhone || '—')}</small>
+          </div>
+        </td>
+        <td data-label="মূল্য"><strong style="color:var(--primary); font-size:15px;">৳${bn(o.price || 0)}</strong></td>
+        <td data-label="তারিখ" class="admin-td-nowrap">${formatDate(o.createdAt)}</td>
+        <td data-label="অবস্থা"><span class="wd-status-badge ${st.cls}">${st.label}</span></td>
+        <td data-label="একশন" class="admin-td-actions">${actionsHtml}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function updateListingStatus(listingId, newStatus) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('লিস্টিং আপডেট করার অনুমতি আপনার নেই।');
+    return;
+  }
+  try {
+    await db.collection('tiktok_listings').doc(listingId).update({
+      status: newStatus,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('লিস্টিং স্ট্যাটাস আপডেট হয়েছে!', 'success');
+    await loadMarketplaceDataForAdmin();
+  } catch (err) {
+    console.error('Update listing status error:', err);
+    showToast('আপডেট করতে সমস্যা: ' + err.message, 'error');
+  }
+}
+
+async function deleteListingByAdmin(listingId) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('লিস্টিং মুছে ফেলার অনুমতি আপনার নেই।');
+    return;
+  }
+  if (!confirm('আপনি কি নিশ্চিত যে এই বিক্রয় লিস্টিংটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+  try {
+    await db.collection('tiktok_listings').doc(listingId).delete();
+    showToast('লিস্টিং মুছে ফেলা হয়েছে!', 'success');
+    await loadMarketplaceDataForAdmin();
+  } catch (err) {
+    console.error('Delete listing error:', err);
+    showToast('মুছে ফেলতে সমস্যা: ' + err.message, 'error');
+  }
+}
+
+async function updateMarketOrderStatus(orderId, newStatus) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('অর্ডার স্ট্যাটাস পরিবর্তন করার অনুমতি আপনার নেই।');
+    return;
+  }
+
+  const msg = newStatus === 'completed'
+    ? 'আপনি কি নিশ্চিত যে আইডি হস্তান্তর সম্পন্ন হয়েছে? (ওয়ালেট পেমেন্ট হলে বিক্রেতার ব্যালেন্সে টাকা যোগ হবে)'
+    : 'আপনি কি অর্ডারটি বাতিল করতে চান? (ওয়ালেট পেমেন্ট হলে ক্রেতার ব্যালেন্সে টাকা ফেরত যাবে)';
+  if (!confirm(msg)) return;
+
+  try {
+    const orderRef = db.collection('marketplace_orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      showToast('অর্ডারটি পাওয়া যায়নি।', 'error');
+      return;
+    }
+
+    const orderData = orderSnap.data();
+    if ((orderData.status || 'pending') !== 'pending') {
+      showToast('এই অর্ডারটি ইতিমধ্যেই প্রক্রিয়াকৃত হয়েছে।', 'info');
+      await loadMarketplaceDataForAdmin();
+      return;
+    }
+
+    await orderRef.update({
+      status: newStatus,
+      processedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      processedBy: currentFirebaseUser ? currentFirebaseUser.email : 'admin'
+    });
+
+    const price = Number(orderData.price || 0);
+    if (newStatus === 'completed') {
+      if (orderData.listingId) {
+        await db.collection('tiktok_listings').doc(orderData.listingId).update({ status: 'sold' }).catch(console.warn);
+      }
+      if (orderData.paymentType === 'wallet' && orderData.sellerUid && price > 0) {
+        const sellerRef = db.collection('users').doc(orderData.sellerUid);
+        const sellerSnap = await sellerRef.get();
+        if (sellerSnap.exists) {
+          const sData = sellerSnap.data();
+          const curBal = sData.balance !== undefined ? sData.balance : (sData.referralBalance || 0);
+          const updatedBal = curBal + price;
+          await sellerRef.update({ balance: updatedBal, referralBalance: updatedBal });
+        }
+      }
+    } else if (newStatus === 'rejected') {
+      if (orderData.paymentType === 'wallet' && orderData.buyerUid && price > 0) {
+        const buyerRef = db.collection('users').doc(orderData.buyerUid);
+        const buyerSnap = await buyerRef.get();
+        if (buyerSnap.exists) {
+          const bData = buyerSnap.data();
+          const curBal = bData.balance !== undefined ? bData.balance : (bData.referralBalance || 0);
+          const restoredBal = curBal + price;
+          await buyerRef.update({ balance: restoredBal, referralBalance: restoredBal });
+        }
+      }
+    }
+
+    showToast(newStatus === 'completed' ? 'অর্ডার সফলভাবে সম্পন্ন হয়েছে!' : 'অর্ডার বাতিল করা হয়েছে।', 'success');
+    await refreshAllAdminData();
+  } catch (err) {
+    console.error('Update market order error:', err);
+    showToast('অর্ডার আপডেট করতে সমস্যা: ' + err.message, 'error');
+  }
+}
+
+async function deleteMarketOrderByAdmin(orderId) {
+  if (!currentUserData || !isAdminRole(currentUserData.role)) {
+    openPermissionDeniedModal('অর্ডার মুছে ফেলার অনুমতি আপনার নেই।');
+    return;
+  }
+  if (!confirm('আপনি কি নিশ্চিত যে এই অর্ডারটি স্থায়ীভাবে মুছে ফেলতে চান?')) return;
+  try {
+    await db.collection('marketplace_orders').doc(orderId).delete();
+    showToast('অর্ডারটি মুছে ফেলা হয়েছে!', 'success');
+    await loadMarketplaceDataForAdmin();
+  } catch (err) {
+    console.error('Delete market order error:', err);
+    showToast('মুছে ফেলতে সমস্যা: ' + err.message, 'error');
+  }
+}
