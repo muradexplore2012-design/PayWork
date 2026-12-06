@@ -6094,17 +6094,31 @@ body:not(.app-logged-in) .mobile-bottom-nav {
 
   .balance-actions-group {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
+    max-width: 100%;
     gap: 8px;
   }
 
   .btn-deposit-action,
   .btn-withdraw-action {
     width: 100%;
-    padding: 10px 10px;
-    font-size: 12.5px;
-    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 8px;
+    font-size: 12px;
+    line-height: 1.25;
+    gap: 5px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .btn-deposit-action svg,
+  .btn-withdraw-action svg {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
   }
 
   .admin-finance-switcher {
